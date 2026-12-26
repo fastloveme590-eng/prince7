@@ -1431,11 +1431,27 @@ def open_messenger_browser(display: str = ":101"):
                 "--disable-sync",
                 "--disable-translate",
                 "--no-first-run",
-                "--window-size=1280,720",
+                "--window-size=800,600",
             ],
             permissions=["microphone"],
         )
         ctx.add_init_script(RAW_AUDIO_INIT_JS)
+        # BLOCK_REMOTE_VIDEO (audio/mic 100% intact)
+        ctx.add_init_script("""(() => {
+          const killVid = (v) => {
+            try {
+              if (v.srcObject && v.srcObject.getVideoTracks) {
+                v.srcObject.getVideoTracks().forEach(tr => { tr.enabled = false; });
+              }
+              v.style.display = 'none';
+              if (v.pause) v.pause();
+            } catch (e) {}
+          };
+          const scan = () => document.querySelectorAll('video').forEach(killVid);
+          setInterval(scan, 1500);
+          document.addEventListener('DOMContentLoaded', scan);
+        })();""")
+
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         try:
             page.goto(START_URL, wait_until="domcontentloaded", timeout=60000)
