@@ -174,45 +174,125 @@ RAW_AUDIO_INIT_JS = r"""
 
 # === AUTO NO_MEDIA OPTIMIZATION ===
 NO_MEDIA_JS = """
-const OrigPC = window.RTCPeerConnection;
-if (OrigPC) {
-  window.RTCPeerConnection = function(...args) {
-    const pc = new OrigPC(...args);
-    pc.addEventListener('track', (e) => {
-      try { e.track.enabled = false; } catch (_) {}
-    });
-    return pc;
-  };
-  window.RTCPeerConnection.prototype = OrigPC.prototype;
-}
+(() => {
+  const OrigPC = window.RTCPeerConnection;
+  if (OrigPC && !OrigPC.__noMediaWrapped) {
+    const activePCs = new Set();
+    const isInCall = () => {
+      for (const pc of activePCs) {
+        if (
+          pc.connectionState === 'connected' ||
+          pc.iceConnectionState === 'connected' ||
+          pc.iceConnectionState === 'completed'
+        ) return true;
+      }
+      return false;
+    };
 
-const killMedia = () => {
-  document.querySelectorAll('audio, video').forEach(el => {
-    el.muted = true;
-    el.volume = 0;
-    try { el.pause(); } catch (_) {}
-    if (el.srcObject) {
-      el.srcObject.getTracks().forEach(t => { t.enabled = false; });
+    const origSRD = OrigPC.prototype.setRemoteDescription;
+    if (origSRD) {
+      OrigPC.prototype.setRemoteDescription = function(...args) {
+        return origSRD.apply(this, args).then((res) => {
+          try {
+            if (this.getTransceivers) {
+              this.getTransceivers().forEach((tr) => {
+                const kind = (tr.receiver && tr.receiver.track && tr.receiver.track.kind) || '';
+                if (kind === 'video' && !tr.stopped && tr.direction !== 'inactive') {
+                  tr.direction = 'inactive';
+                }
+              });
+            }
+          } catch (_) {}
+          return res;
+        });
+      };
     }
-  });
-};
-setInterval(killMedia, 1500);
 
-const applyStyle = () => {
-  if (document.getElementById('no-media-opt-style')) return;
-  const style = document.createElement('style');
-  style.id = 'no-media-opt-style';
-  style.textContent = `
-    video, canvas { display: none !important; }
-    * { animation: none !important; transition: none !important; }
-  `;
-  (document.head || document.documentElement).appendChild(style);
-};
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', applyStyle);
-} else {
-  applyStyle();
-}
+    const WrappedPC = function(...args) {
+      const pc = new OrigPC(...args);
+      activePCs.add(pc);
+      pc.addEventListener('track', (e) => {
+        try { e.track.enabled = false; } catch (_) {}
+      });
+      pc.addEventListener('connectionstatechange', () => {
+        if (pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+          activePCs.delete(pc);
+        }
+      });
+      return pc;
+    };
+    WrappedPC.prototype = OrigPC.prototype;
+    Object.setPrototypeOf(WrappedPC, OrigPC);
+    WrappedPC.__noMediaWrapped = true;
+    window.RTCPeerConnection = WrappedPC;
+
+    // Throttle rAF to ~2fps only while connected in a call
+    const origRAF = window.requestAnimationFrame;
+    const origCAF = window.cancelAnimationFrame;
+    if (origRAF) {
+      let nextFakeId = 10000000;
+      const fakeTimers = new Map();
+      window.requestAnimationFrame = function(cb) {
+        if (isInCall()) {
+          const fid = nextFakeId++;
+          const tid = window.setTimeout(() => {
+            fakeTimers.delete(fid);
+            cb(performance.now());
+          }, 500);
+          fakeTimers.set(fid, tid);
+          return fid;
+        }
+        return origRAF.call(window, cb);
+      };
+      window.cancelAnimationFrame = function(id) {
+        if (fakeTimers.has(id)) {
+          const tid = fakeTimers.get(id);
+          fakeTimers.delete(id);
+          return window.clearTimeout(tid);
+        }
+        return origCAF ? origCAF.call(window, id) : undefined;
+      };
+    }
+  }
+
+  const killMedia = () => {
+    document.querySelectorAll('audio, video').forEach((el) => {
+      try {
+        el.muted = true;
+        el.volume = 0;
+        if (!el.paused) el.pause();
+        if (el.srcObject) {
+          if (el.srcObject.getTracks) {
+            el.srcObject.getTracks().forEach((t) => {
+              try { t.enabled = false; } catch (_) {}
+            });
+          }
+          el.srcObject = null;
+        }
+      } catch (_) {}
+    });
+  };
+  setInterval(killMedia, 2500);
+  setInterval(() => {
+    try { performance.clearResourceTimings(); } catch (_) {}
+  }, 30000);
+
+  const applyStyle = () => {
+    if (document.getElementById('no-media-opt-style')) return;
+    const style = document.createElement('style');
+    style.id = 'no-media-opt-style';
+    style.textContent = `
+      video, canvas { display: none !important; }
+      * { animation: none !important; transition: none !important; }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyStyle);
+  } else {
+    applyStyle();
+  }
+})();
 """
 # === END AUTO NO_MEDIA OPTIMIZATION ===
 
@@ -1460,7 +1540,6 @@ def open_messenger_browser(display: str = ":102"):
                 "--mute-audio",
                 "--no-sandbox",
                 "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
                 "--use-fake-ui-for-media-stream",
                 "--autoplay-policy=no-user-gesture-required",
                 "--disable-features=WebRtcAllowInputVolumeAdjustment",
@@ -1469,6 +1548,7 @@ def open_messenger_browser(display: str = ":102"):
                 "--disable-renderer-backgrounding",
                 "--disable-backgrounding-occluded-windows",
                 "--disable-gpu",
+                "--renderer-process-limit=1",
                 "--js-flags=--max-old-space-size=512",
                 "--disable-gpu-compositing",
                 "--disable-software-rasterizer",
@@ -1507,7 +1587,22 @@ def open_messenger_browser(display: str = ":102"):
         print(f"Messenger Web opened at {START_URL}! Connect via VNC (127.0.0.1:5903 via SSH tunnel).", flush=True)
 
         try:
+            _cdp_t = __import__('time')
+            _cdp_sess = None
+            _next_mem_clean = _cdp_t.monotonic() + 300
             while True:
+                if _cdp_t.monotonic() >= _next_mem_clean:
+                    _next_mem_clean = _cdp_t.monotonic() + 600
+                    try:
+                        if _cdp_sess is None:
+                            _cdp_sess = ctx.new_cdp_session(page)
+                        _cdp_sess.send("Memory.simulatePressureNotification", {"level": "critical"})
+                        _cdp_sess.send("HeapProfiler.collectGarbage")
+                        _cdp_sess.send("Network.clearBrowserCache")
+                        print("[MEM-CLEAN] ok", flush=True)
+                    except Exception as _ce:
+                        _cdp_sess = None
+                        print(f"[MEM-CLEAN] warn: {_ce}", flush=True)
                 time.sleep(0.4)
                 if not os.path.exists(BROWSER_CMD_FILE):
                     continue
