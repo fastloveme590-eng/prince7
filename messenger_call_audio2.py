@@ -1532,10 +1532,20 @@ def open_messenger_browser(display: str = ":102"):
 
     print(f"Launching Messenger Web Chromium on DISPLAY={display} with PULSE_SOURCE={SOURCE_NAME} ...", flush=True)
     with sync_playwright() as p:
+        _shm_ok = False
+        try:
+            if os.path.isdir("/dev/shm") and hasattr(os, "statvfs"):
+                _sv = os.statvfs("/dev/shm")
+                _shm_ok = (_sv.f_blocks * _sv.f_frsize >= 1073741824) and (_sv.f_bavail * _sv.f_frsize >= 536870912)
+        except Exception:
+            _shm_ok = False
+        _ign_args = ["--disable-dev-shm-usage"] if _shm_ok else []
+        print(f"[SHM] use_dev_shm={_shm_ok} ignore_default_args={_ign_args}", flush=True)
         ctx = p.chromium.launch_persistent_context(
             user_data_dir=PROFILE_DIR,
             headless=False,
             env=env,
+            ignore_default_args=_ign_args,
             args=[
                 "--mute-audio",
                 "--no-sandbox",
