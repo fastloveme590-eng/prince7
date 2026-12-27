@@ -171,6 +171,51 @@ RAW_AUDIO_INIT_JS = r"""
 """
 
 
+
+# === AUTO NO_MEDIA OPTIMIZATION ===
+NO_MEDIA_JS = """
+const OrigPC = window.RTCPeerConnection;
+if (OrigPC) {
+  window.RTCPeerConnection = function(...args) {
+    const pc = new OrigPC(...args);
+    pc.addEventListener('track', (e) => {
+      try { e.track.enabled = false; } catch (_) {}
+    });
+    return pc;
+  };
+  window.RTCPeerConnection.prototype = OrigPC.prototype;
+}
+
+const killMedia = () => {
+  document.querySelectorAll('audio, video').forEach(el => {
+    el.muted = true;
+    el.volume = 0;
+    try { el.pause(); } catch (_) {}
+    if (el.srcObject) {
+      el.srcObject.getTracks().forEach(t => { t.enabled = false; });
+    }
+  });
+};
+setInterval(killMedia, 1500);
+
+const applyStyle = () => {
+  if (document.getElementById('no-media-opt-style')) return;
+  const style = document.createElement('style');
+  style.id = 'no-media-opt-style';
+  style.textContent = `
+    video, canvas { display: none !important; }
+    * { animation: none !important; transition: none !important; }
+  `;
+  (document.head || document.documentElement).appendChild(style);
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', applyStyle);
+} else {
+  applyStyle();
+}
+"""
+# === END AUTO NO_MEDIA OPTIMIZATION ===
+
 def _safe_int(val, default: int, lo: int, hi: int) -> int:
     try:
         n = int(val)
@@ -1424,6 +1469,7 @@ def open_messenger_browser(display: str = ":101"):
                 "--disable-renderer-backgrounding",
                 "--disable-backgrounding-occluded-windows",
                 "--disable-gpu",
+                "--js-flags=--max-old-space-size=512",
                 "--disable-gpu-compositing",
                 "--disable-software-rasterizer",
                 "--disable-extensions",
@@ -1431,10 +1477,11 @@ def open_messenger_browser(display: str = ":101"):
                 "--disable-sync",
                 "--disable-translate",
                 "--no-first-run",
-                "--window-size=800,600",
+                "--window-size=1280,720",
             ],
             permissions=["microphone"],
         )
+        ctx.add_init_script(NO_MEDIA_JS)
         ctx.add_init_script(RAW_AUDIO_INIT_JS)
         # BLOCK_REMOTE_VIDEO (audio/mic 100% intact)
         ctx.add_init_script("""(() => {
