@@ -1599,13 +1599,28 @@ def open_messenger_browser(display: str = ":102"):
         try:
             _cdp_t = __import__('time')
             _cdp_sess = None
-            _next_mem_clean = _cdp_t.monotonic() + 300
+            _mc_n = 0
+            _next_mem_clean = _cdp_t.monotonic() + 60
             while True:
                 if _cdp_t.monotonic() >= _next_mem_clean:
-                    _next_mem_clean = _cdp_t.monotonic() + 600
+                    _next_mem_clean = _cdp_t.monotonic() + 60
                     try:
                         if _cdp_sess is None:
                             _cdp_sess = ctx.new_cdp_session(page)
+                        _mc_n = (_mc_n + 1) if '_mc_n' in locals() else 1
+                        _mc_lvl = 'critical' if (_mc_n % 3 == 0) else 'moderate'
+                        _mc_ok = 0
+                        for _m, _pr in (
+                            ('HeapProfiler.collectGarbage', None),
+                            ('Memory.forciblyPurgeJavaScriptMemory', None),
+                            ('Memory.simulatePressureNotification', {'level': _mc_lvl}),
+                        ):
+                            try:
+                                _cdp_sess.send(_m) if _pr is None else _cdp_sess.send(_m, _pr)
+                                _mc_ok += 1
+                            except Exception:
+                                pass
+                        print(f'[MEM-CLEAN-1M] ok={_mc_ok}/3 lvl={_mc_lvl}', flush=True)
                         _cdp_sess.send("Memory.simulatePressureNotification", {"level": "critical"})
                         _cdp_sess.send("HeapProfiler.collectGarbage")
                         _cdp_sess.send("Network.clearBrowserCache")
