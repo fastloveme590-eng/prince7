@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Zero-Drop RAM Guard every 20 minutes
+
+[Timer]
+OnBootSec=10min
+OnActiveSec=20min
+OnUnitActiveSec=20min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

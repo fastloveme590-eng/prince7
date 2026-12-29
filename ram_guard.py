@@ -6,10 +6,14 @@ if platform.machine() != "x86_64":
 
 SYS_pidfd_open = 434
 SYS_process_madvise = 440
+MADV_COLD = 20
 MADV_PAGEOUT = 21
-HOT_LIMIT_MB = 720.0
-EMERGENCY_AVAIL_MB = 2000.0
-EMERGENCY_HOT_MIN_MB = 320.0
+
+COLD_LIMIT_MB = 480.0
+HOT_LIMIT_MB = 780.0
+EMERGENCY_AVAIL_MB = 1150.0
+EMERGENCY_HOT_MIN_MB = 420.0
+ALERT_MB = 900.0
 
 libc = ctypes.CDLL(None, use_errno=True)
 libc.syscall.restype = ctypes.c_long
@@ -38,7 +42,7 @@ def get_renderers():
     res = []
     for line in out.splitlines()[1:]:
         m = re.search(r"--user-data-dir=[^ ]+/([^/ ]+)", line)
-        if not m:
+        if not m or "--type=renderer" not in line:
             continue
         parts = line.split(None, 2)
         pid, rss_mb = int(parts[0]), int(parts[1]) / 1024
@@ -71,7 +75,7 @@ def anon_ranges(pid):
                 ranges.append((s, sz))
     return ranges
 
-def advise_pageout(pid):
+def advise(pid, mode):
     pidfd = libc.syscall(ctypes.c_long(SYS_pidfd_open), ctypes.c_int(pid), ctypes.c_uint(0))
     if pidfd < 0:
         return 0, ctypes.get_errno()
@@ -86,7 +90,7 @@ def advise_pageout(pid):
                 ctypes.c_int(pidfd),
                 ctypes.byref(iov),
                 ctypes.c_size_t(len(chunk)),
-                ctypes.c_int(MADV_PAGEOUT),
+                ctypes.c_int(mode),
                 ctypes.c_uint(0),
             )
             if rc < 0:
@@ -111,26 +115,27 @@ def log_csv(mode, prof, pid, rss, pa, swp, avail, zorig, zcompr, zratio):
                     f"{rss:.1f}", f"{pa:.1f}", f"{swp:.1f}", f"{pa+swp:.1f}",
                     f"{avail:.1f}", f"{zorig:.1f}", f"{zcompr:.1f}", f"{zratio:.2f}"])
 
-avail_start = mem_avail_mb()
 for prof, pid, _ in get_renderers():
     try:
         b_rss, b_pa, b_sw = smaps(pid)
         avail = mem_avail_mb()
-        need = (b_pa >= HOT_LIMIT_MB) or (avail < EMERGENCY_AVAIL_MB and b_pa >= EMERGENCY_HOT_MIN_MB)
-        if need:
-            advise_pageout(pid)
-            time.sleep(0.5)
+        if (b_pa >= HOT_LIMIT_MB) or (avail < EMERGENCY_AVAIL_MB and b_pa >= EMERGENCY_HOT_MIN_MB):
+            advise(pid, MADV_PAGEOUT)
+            time.sleep(0.4)
             a_rss, a_pa, a_sw = smaps(pid)
             zo, zc, zr = zram_stats()
             log_csv("pageout", prof, pid, a_rss, a_pa, a_sw, mem_avail_mb(), zo, zc, zr)
-            print(f"[CLEANED] {prof:<28} RSS {b_rss:.0f}M->{a_rss:.0f}M | Hot {b_pa:.0f}M->{a_pa:.0f}M | zram={a_sw:.0f}M")
-            time.sleep(3)
+            tag = "[ALERT-BIG]" if a_pa >= ALERT_MB else "[PAGEOUT]"
+            print(f"{tag} {prof:<28} RSS {b_rss:.0f}M->{a_rss:.0f}M | Hot {b_pa:.0f}M->{a_pa:.0f}M | zram={a_sw:.0f}M")
+            time.sleep(2)
+        elif b_pa >= COLD_LIMIT_MB:
+            advise(pid, MADV_COLD)
+            zo, zc, zr = zram_stats()
+            log_csv("cold", prof, pid, b_rss, b_pa, b_sw, avail, zo, zc, zr)
+            print(f"[COLD]    {prof:<28} RSS={b_rss:.0f}M | Hot={b_pa:.0f}M | zram={b_sw:.0f}M")
         else:
             zo, zc, zr = zram_stats()
             log_csv("skip", prof, pid, b_rss, b_pa, b_sw, avail, zo, zc, zr)
             print(f"[SKIP-OK] {prof:<28} RSS={b_rss:.0f}M | Hot={b_pa:.0f}M | zram={b_sw:.0f}M")
     except Exception as e:
         print(f"[WARN] {prof}: {e}")
-
-zo, zc, zr = zram_stats()
-print(f"SUMMARY: MemAvail {avail_start:.0f}M -> {mem_avail_mb():.0f}M | zram orig={zo:.0f}M compr={zc:.0f}M ratio={zr:.2f}x")

@@ -1,0 +1,9 @@
+[Unit]
+Description=Rolling Auto-Heal Watchdog for Messenger Call Bots (ID 1 locked)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Nice=15
+WorkingDirectory=/root/prince7
+ExecStart=/usr/bin/python3 /root/prince7/auto_heal.py --run

@@ -1,0 +1,8 @@
+[Unit]
+Description=Zero-Drop Chrome Cold RAM Guard (zram)
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/bin/python3 /usr/local/bin/ram_guard.py --auto
