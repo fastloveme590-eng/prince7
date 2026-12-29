@@ -1291,6 +1291,77 @@ def _click_leave_button(target) -> str:
     return ""
 
 
+
+# === [UI-MUTE-IPC] ===
+def _ui_mute_toggle(ctx, want: str = "status") -> dict:
+    want = str(want or "status").strip().lower()
+    if want not in ("mute", "unmute", "status"):
+        return {"ok": False, "reason": "bad_want"}
+    pages = [x for x in list(ctx.pages) if not x.is_closed()]
+    call_pgs = [x for x in pages if "groupcall" in str(getattr(x, "url", "")).lower()]
+    if not call_pgs:
+        return {"ok": False, "reason": "not_in_call"}
+    last = None
+    for pg in call_pgs:
+        try:
+            r = pg.evaluate(r"""(want) => {
+                const bad = /leave|end\s*call|hang\s*up|hangup|disconnect|decline|reject|camera|video|share|screen|people|participant|member|chat|message|react|emoji|raise|hand|setting|more|close|exit|minimize|full\s*screen|record|invite|add\s+person|layout|view|speaker|volume|কল\s*(কেটে|শেষ|কাট)|ভিডিও|ক্যামেরা/i;
+                const isMuteRe = /^mute(\s+(your\s+)?(microphone|mic|audio))?$|turn\s+off\s+(your\s+)?(microphone|mic)|mute\s+(your\s+)?(microphone|mic|audio)|মাইক্রোফোন\s+মিউট|মিউট\s+করুন/i;
+                const isUnmuteRe = /^unmute(\s+(your\s+)?(microphone|mic|audio))?$|turn\s+on\s+(your\s+)?(microphone|mic)|unmute\s+(your\s+)?(microphone|mic|audio)|মাইক্রোফোন\s+আনমিউট|আনমিউট\s+করুন/i;
+                const isRed = (bg) => {
+                    const m = (bg || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+                    if (!m) return false;
+                    return Number(m[1]) > 180 && Number(m[2]) < 90 && Number(m[3]) < 90;
+                };
+                const bs = Array.from(document.querySelectorAll('[role="button"], button'));
+                const cands = [];
+                for (const b of bs) {
+                    const st = window.getComputedStyle(b);
+                    if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                    const rect = b.getBoundingClientRect();
+                    if (rect.width < 18 || rect.height < 18) continue;
+                    const al = (b.getAttribute('aria-label') || '').trim();
+                    const ti = (b.getAttribute('title') || '').trim();
+                    const tx = (b.innerText || '').replace(/\s+/g, ' ').trim();
+                    const lbl = (al || ti || tx).replace(/\s+/g, ' ').trim();
+                    if (!lbl || lbl.length > 60) continue;
+                    if (bad.test(lbl)) continue;
+                    const red = isRed(st.backgroundColor || '');
+                    const pressed = b.getAttribute('aria-pressed');
+                    const mHit = isMuteRe.test(lbl) && !/unmute|turn\s+on/i.test(lbl);
+                    const uHit = isUnmuteRe.test(lbl);
+                    if (mHit || uHit) {
+                        const state = uHit ? 'muted' : (pressed === 'true' ? 'muted' : 'unmuted');
+                        cands.push({el: b, lbl, red, state, pressed, mHit, uHit});
+                    }
+                }
+                if (want === 'status') {
+                    return {ok: true, found: cands.length > 0, state: cands[0] ? cands[0].state : 'unknown', labels: cands.map(c => c.lbl + ' [' + c.state + (c.red ? ',RED' : '') + ']')};
+                }
+                if (!cands.length) {
+                    return {ok: false, reason: 'no_mute_btn', url: location.href};
+                }
+                const target = cands.find(c => !c.red) || null;
+                if (!target) {
+                    return {ok: false, reason: 'blocked_red_btn', labels: cands.map(c => c.lbl)};
+                }
+                if (want === 'mute' && target.state === 'muted') {
+                    return {ok: true, already: true, state: 'muted', label: target.lbl};
+                }
+                if (want === 'unmute' && target.state === 'unmuted') {
+                    return {ok: true, already: true, state: 'unmuted', label: target.lbl};
+                }
+                target.el.click();
+                return {ok: true, clicked: true, label: target.lbl, from_state: target.state, to_state: want === 'mute' ? 'muted' : 'unmuted'};
+            }""", want)
+            if isinstance(r, dict) and r.get("ok"):
+                return r
+            last = r
+        except Exception as e:
+            last = {"ok": False, "reason": str(e)}
+    return last or {"ok": False, "reason": "no_match"}
+# === [/UI-MUTE-IPC] ===
+
 def do_hangup(ctx, force: bool = False) -> dict:
     hung_up = False
     method = "none"
@@ -2585,6 +2656,11 @@ def open_messenger_browser(display: str = ":102"):
                     res["id"] = cid
                     atomic_write_json(BROWSER_RES_FILE, res)
                     print(f"[browser_cmd] hangup -> {res}", flush=True)
+                elif cmd.get("action") == "ui_mute":
+                    res = _ui_mute_toggle(ctx, want=str(cmd.get("want", "status")))
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
+                    print(f"[browser_cmd] ui_mute -> {res}", flush=True)
                 elif cmd.get("action") == "get_tabs":
                     res = _ah_get_tabs(ctx, fast=bool(cmd.get("fast", False)))
                     res["id"] = cid
