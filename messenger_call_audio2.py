@@ -45,9 +45,9 @@ STATE_FILE = os.path.join(BASE_DIR, "call_audio_state_4.json")
 
 AUDIO_SOCK = "/tmp/siyam_audio_4.sock"
 DAEMON_LOG = "/tmp/siyam_audio_daemon_4.log"
-DAEMON_PID_FILE = os.path.join(BASE_DIR, ".msg_audio_daemon_4.pid")
-BROWSER_CMD_FILE = "/tmp/siyam_browser_cmd_4.json"
-BROWSER_RES_FILE = "/tmp/siyam_browser_res_4.json"
+DAEMON_PID_FILE = os.path.join(BASE_DIR, ".msg_audio_daemon_id2.pid")
+BROWSER_CMD_FILE = "/tmp/prince_browser_cmd_2.json"
+BROWSER_RES_FILE = "/tmp/prince_browser_res_2.json"
 
 SINK_NAME = "SiyamSink4"
 SOURCE_NAME = "SiyamVirtualMic4"
@@ -307,7 +307,7 @@ def _safe_int(val, default: int, lo: int, hi: int) -> int:
 def atomic_write_json(path: str, data: dict):
     tmp = f"{path}.tmp.{os.getpid()}"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8", "replace").decode("utf-8"))
     os.replace(tmp, path)
 
 
@@ -1510,6 +1510,924 @@ def do_hangup(ctx, force: bool = False) -> dict:
     }
 
 
+# === [AUTOHEAL-IPC] ===
+AUTOHEAL_ID = 2
+AUTOHEAL_IPC_VER = 6
+AUTOHEAL_URL_FILE = os.path.join(BASE_DIR, f"autoheal_url_{AUTOHEAL_ID}.json")
+
+def _ah_wait_ms(pg, ms: int):
+    try:
+        pg.wait_for_timeout(int(ms))
+    except Exception:
+        time.sleep(max(0.05, ms / 1000.0))
+
+def _ah_force_hangup_fallback(ctx, prev_res=None):
+    try:
+        def _is_cp(pg):
+            try:
+                if "is_call_page" in globals():
+                    return bool(is_call_page(pg))
+            except Exception:
+                pass
+            return "groupcall" in str(getattr(pg, "url", "")).lower()
+
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+        call_pgs = [x for x in pages if _is_cp(x)]
+        if not call_pgs:
+            out = dict(prev_res) if isinstance(prev_res, dict) else {}
+            out.update({"ok": True, "left": True, "closed_tabs": 0})
+            return out
+
+        clicked = []
+        for pg in call_pgs:
+            try:
+                c = pg.evaluate(r"""() => {
+                    const re = /leave call|end call|hang ?up|disconnect|কল (কেটে|শেষ|কাট)/i;
+                    const bad = /\b(mute|unmute|mic|camera|video|share|people|setting|more|react)\b/i;
+                    const vh = window.innerHeight || 720;
+                    const bs = Array.from(document.querySelectorAll('[role="button"], button, a[role="button"]'));
+                    for (const b of bs) {
+                        const st = window.getComputedStyle(b);
+                        if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                        const r = b.getBoundingClientRect();
+                        if (r.width < 22 || r.height < 22) continue;
+                        const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.innerText || '') + ' ' + (b.getAttribute('title') || '')).replace(/\s+/g, ' ').trim();
+                        if (lbl && lbl.length <= 50 && !bad.test(lbl) && re.test(lbl)) {
+                            b.click();
+                            return 'btn:' + lbl;
+                        }
+                    }
+                    for (const b of bs) {
+                        const st = window.getComputedStyle(b);
+                        if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                        const r = b.getBoundingClientRect();
+                        if (r.top > vh * 0.5 && r.width >= 30 && r.height >= 30 && b.querySelector('svg')) {
+                            const bg = st.backgroundColor || '';
+                            const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                            if (m && +m[1] >= 180 && +m[2] <= 95 && +m[3] <= 95) {
+                                b.click();
+                                return 'red_svg';
+                            }
+                        }
+                    }
+                    return '';
+                }""")
+                if c:
+                    clicked.append(c)
+            except Exception:
+                pass
+        if clicked:
+            time.sleep(1.8)
+        closed = 0
+        for pg in [x for x in list(ctx.pages) if not x.is_closed()]:
+            try:
+                if _is_cp(pg):
+                    pg.close()
+                    closed += 1
+            except Exception:
+                pass
+        if closed:
+            time.sleep(0.8)
+        still = any(_is_cp(x) for x in [x for x in list(ctx.pages) if not x.is_closed()])
+        out = dict(prev_res) if isinstance(prev_res, dict) else {}
+        out.update({"ok": not still, "left": not still, "fallback_clicked": clicked, "closed_tabs": closed, "still_has_call_tab": still})
+        return out
+    except Exception as e:
+        out = dict(prev_res) if isinstance(prev_res, dict) else {}
+        out.update({"ok": False, "left": False, "fallback_err": str(e)})
+        return out
+
+def _ah_raw_norm(s: str) -> str:
+    import re as _re
+    s = _re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff\ufe0e\ufe0f]", "", str(s or ""))
+    return _re.sub(r"\s+", " ", s).strip().lower()
+
+def _ah_norm_text(s: str) -> str:
+    import unicodedata, re as _re
+    s = _re.sub(r"^group\s+chat\s*:\s*", "", str(s or "").strip(), flags=_re.I)
+    if not s:
+        return ""
+    nk = unicodedata.normalize("NFKD", s)
+    out = []
+    for ch in nk:
+        o = ord(ch)
+        if 0x0300 <= o <= 0x036F:
+            continue
+        cat = unicodedata.category(ch)
+        if cat[0] in ("L", "N") or (cat[0] == "M" and o > 0x036F):
+            out.append(ch)
+        else:
+            out.append(" ")
+    return _re.sub(r"\s+", " ", "".join(out)).strip().lower()
+
+def _ah_extract_tid(u: str) -> str:
+    import re as _re
+    u = str(u or "")
+    m = _re.search(r"/messages/(?:e2ee/)?t/(\d+)", u)
+    if m:
+        return m.group(1)
+    m = _re.search(r"group_thread_id=(\d+)", u)
+    if m:
+        return m.group(1)
+    return ""
+
+def _ah_classify_url(u: str):
+    import re as _re
+    u = str(u or "").strip()
+    if not u:
+        return None, ""
+    m = _re.search(r"https?://(?:www\.|m\.)?(?:facebook\.com/messages/(?:e2ee/)?t/|messenger\.com/(?:e2ee/)?t/)[0-9A-Za-z._%-]+", u)
+    if m:
+        return "thread", m.group(0).rstrip("/") + "/"
+    if "groupcall" in u.lower() and u.startswith("http"):
+        return "call", u
+    return None, ""
+
+def _ah_save_urls(ctx) -> dict:
+    cur = {}
+    if os.path.exists(AUTOHEAL_URL_FILE):
+        try:
+            with open(AUTOHEAL_URL_FILE, "r", encoding="utf-8") as f:
+                cur = json.load(f)
+        except Exception:
+            cur = {}
+    changed = False
+    try:
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+    except Exception:
+        pages = []
+    for pg in pages:
+        try:
+            kind, val = _ah_classify_url(getattr(pg, "url", ""))
+        except Exception:
+            continue
+        if kind == "thread" and cur.get("thread_url") != val:
+            cur["thread_url"] = val
+            cur["thread_updated"] = time.time()
+            changed = True
+        elif kind == "call" and cur.get("call_url") != val:
+            cur["call_url"] = val
+            cur["call_updated"] = time.time()
+            changed = True
+    if changed:
+        cur["id"] = AUTOHEAL_ID
+        cur["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        try:
+            atomic_write_json(AUTOHEAL_URL_FILE, cur)
+        except Exception:
+            pass
+    return cur
+
+def _ah_dom_hint(pg) -> dict:
+    try:
+        return pg.evaluate(r"""() => {
+            const pick = (root) => {
+                if (!root) return [];
+                return Array.from(root.querySelectorAll('[role="button"], button, a[role="button"]'))
+                    .map(b => {
+                        const r = b.getBoundingClientRect();
+                        if (r.width < 12 || r.height < 12) return '';
+                        const t = (b.getAttribute('aria-label') || b.innerText || b.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                        return t ? t.slice(0, 60) : '';
+                    })
+                    .filter(Boolean);
+            };
+            const mainEl = document.querySelector('[role="main"]');
+            const dlgEl = document.querySelector('[role="dialog"], [aria-modal="true"]');
+            const mBtns = pick(mainEl);
+            const kw = /call|audio|voice|join|chat|start|leave|hang|ring|return|কল|যোগ/i;
+            const callBtns = Array.from(new Set(mBtns.filter(x => kw.test(x)))).slice(0, 12);
+            const headerBtns = Array.from(new Set(mBtns)).slice(0, 12);
+            const dlgBtns = Array.from(new Set(pick(dlgEl))).slice(0, 10);
+            const opened = Array.isArray(window.__ah_opened_urls) ? window.__ah_opened_urls.slice(-5) : [];
+            return {
+                url: location.href.slice(0, 140),
+                call_btns: callBtns,
+                main_btns: headerBtns,
+                dlg_btns: dlgBtns,
+                opened_urls: opened,
+                body: ((mainEl || document.body) ? (mainEl || document.body).innerText : '').replace(/\s+/g, ' ').trim().slice(0, 220),
+            };
+        }""")
+    except Exception as e:
+        return {"err": str(e)}
+
+def _ah_install_open_hook(pg):
+    try:
+        pg.evaluate(r"""() => {
+            window.__ah_opened_urls = [];
+            if (!window.__ah_orig_open) {
+                window.__ah_orig_open = window.open;
+                window.open = function(u, n, s) {
+                    try {
+                        if (u) window.__ah_opened_urls.push(new URL(String(u), location.href).href);
+                    } catch (_) {
+                        if (u) window.__ah_opened_urls.push(String(u));
+                    }
+                    return window.__ah_orig_open.apply(this, arguments);
+                };
+            }
+        }""")
+    except Exception:
+        pass
+
+def _ah_get_opened_urls(pg) -> list:
+    try:
+        res = pg.evaluate("() => Array.isArray(window.__ah_opened_urls) ? window.__ah_opened_urls.slice(-6) : []")
+        return list(res or [])
+    except Exception:
+        return []
+
+def _ah_call_state(pg) -> tuple:
+    try:
+        if pg.is_closed() or not is_call_page(pg):
+            return False, "not_call_page", {}
+    except Exception:
+        return False, "err_url", {}
+    try:
+        st = pg.evaluate(r"""() => {
+            const body = (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim();
+            const bl = body.toLowerCase();
+            if (/ready to call\??|call ended|you left the call|left the call|couldn't join|can't join|unable to join|no longer available/.test(bl)) {
+                return {ok: false, reason: 'lobby_or_ended', body: body.slice(0, 160)};
+            }
+            const bs = Array.from(document.querySelectorAll('[role="button"], button, a[role="button"]'));
+            const startRe = /^(start call|start|start audio call|start audio chat|start voice call|join call|join now|join audio call|join audio chat|rejoin|rejoin call|শুরু করুন|কল শুরু করুন|কলে যোগ দিন)$/i;
+            const leaveRe = /leave call|end call|hang ?up|disconnect|কল (কেটে|শেষ|কাট)/i;
+            const badLeave = /\b(mute|unmute|mic|camera|video|share|people|setting|more|react)\b/i;
+            let hasStart = false, hasLeave = false, hasRed = false;
+            const vh = window.innerHeight || 720;
+            for (const b of bs) {
+                const st = window.getComputedStyle(b);
+                if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                const r = b.getBoundingClientRect();
+                if (r.width < 22 || r.height < 22) continue;
+                const al = (b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                const ti = (b.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                const tx = (b.innerText || '').replace(/\s+/g, ' ').trim();
+                const lbl = (al || tx || ti);
+                if (startRe.test(al) || startRe.test(tx) || startRe.test(ti)) hasStart = true;
+                if (lbl && lbl.length <= 40 && !badLeave.test(lbl) && leaveRe.test(lbl)) hasLeave = true;
+                if (r.top > vh * 0.5 && r.width >= 30 && r.height >= 30 && b.querySelector('svg')) {
+                    const bg = st.backgroundColor || '';
+                    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+                    if (m && +m[1] >= 180 && +m[2] <= 95 && +m[3] <= 95) hasRed = true;
+                }
+            }
+            if (hasStart) return {ok: false, reason: 'start_or_join_visible', body: body.slice(0, 160)};
+            if (hasLeave) return {ok: true, reason: 'leave_btn', body: body.slice(0, 160)};
+            if (hasRed) return {ok: true, reason: 'red_hangup_btn', body: body.slice(0, 160)};
+            if (bl.includes('waiting for others') || bl.includes('connected microphone') || bl.includes('connected speaker') || bl.includes('calling...') || bl.includes('ringing')) {
+                return {ok: true, reason: 'call_text', body: body.slice(0, 160)};
+            }
+            return {ok: false, reason: 'no_active_call_signal', body: body.slice(0, 160)};
+        }""")
+        return bool(st.get("ok")), str(st.get("reason", "")), {"body": st.get("body", "")}
+    except Exception as e:
+        return False, "eval_err", {"err": str(e)}
+
+def _ah_has_leave_btn(pg) -> bool:
+    return _ah_call_state(pg)[0]
+
+def _ah_is_in_call(ctx) -> tuple:
+    try:
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+    except Exception:
+        return False, "", "no_pages", {}
+    for pg in pages:
+        ok, reason, info = _ah_call_state(pg)
+        if ok:
+            return True, str(getattr(pg, "url", "")), reason, info
+    return False, "", "not_in_call", {}
+
+def _ah_get_tabs(ctx, fast: bool = False) -> dict:
+    tabs = []
+    try:
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+    except Exception:
+        pages = []
+    saved = _ah_save_urls(ctx)
+    if fast:
+        for pg in pages:
+            try:
+                tabs.append({"url": str(getattr(pg, "url", ""))[:160], "is_call": bool(is_call_page(pg))})
+            except Exception:
+                continue
+        return {"ok": True, "id": AUTOHEAL_ID, "ipc_ver": AUTOHEAL_IPC_VER, "fast": True, "in_call": None, "tabs": tabs, "saved": saved}
+    for pg in pages:
+        try:
+            u = str(getattr(pg, "url", ""))
+            ic = bool(is_call_page(pg))
+            ok, reason, info = _ah_call_state(pg) if ic else (False, "not_call_page", {})
+            tabs.append({"url": u[:160], "is_call": ic, "has_leave": ok, "reason": reason, "body": info.get("body", "")})
+        except Exception as e:
+            tabs.append({"error": str(e)})
+    in_call, call_u, c_reason, _ = _ah_is_in_call(ctx)
+    return {"ok": True, "id": AUTOHEAL_ID, "ipc_ver": AUTOHEAL_IPC_VER, "fast": False, "in_call": in_call, "reason": c_reason, "active_call_url": call_u, "tabs": tabs, "saved": saved}
+
+def _ah_smart_click(pg, attr_name: str, label: str, x: float = 0, y: float = 0) -> dict:
+    sel = f'[{attr_name}="1"]'
+    try:
+        pg.locator(sel).first.click(timeout=3000)
+        return {"clicked": True, "label": label, "method": "pw", "x": x, "y": y}
+    except Exception:
+        try:
+            if x > 5 and y > 5:
+                pg.mouse.click(x, y)
+                return {"clicked": True, "label": label, "method": "mouse", "x": x, "y": y}
+        except Exception:
+            pass
+        try:
+            pg.locator(sel).first.click(timeout=2500, force=True)
+            return {"clicked": True, "label": label, "method": "pw_force", "x": x, "y": y}
+        except Exception:
+            try:
+                pg.evaluate(f"() => {{ const el = document.querySelector('{sel}'); if (el) el.click(); }}")
+                return {"clicked": True, "label": label, "method": "js", "x": x, "y": y}
+            except Exception as e2:
+                return {"clicked": False, "label": label, "error": str(e2)}
+    finally:
+        try:
+            pg.evaluate(f"() => document.querySelectorAll('{sel}').forEach(el => el.removeAttribute('{attr_name}'))")
+        except Exception:
+            pass
+
+def _ah_click_join(pg, allow_start: bool = False, dry_run: bool = False) -> dict:
+    js = r"""(args) => {
+        const allowStart = !!args.allowStart;
+        const dryRun = !!args.dryRun;
+        document.querySelectorAll('[data-ah-join="1"]').forEach(el => el.removeAttribute('data-ah-join'));
+        const bad = /\b(leave|end call|hang ?up|disconnect|decline|cancel|reject|invite|create|new message|start a new|setting|settings|device|speaker|mic|microphone|mute|unmute|camera|turn on|turn off|share|screen|open chat|show chat|hide chat|more options|react|raise|close|dismiss|message sent|go to replied)\b|কল (কেটে|শেষ|কাট|বন্ধ)|ছেড়ে|ছেড়ে|ত্যাগ|বাতিল|আমন্ত্রণ/i;
+        const p1 = /^(join call|join now|join audio call|join video call|join room|return to call|rejoin|rejoin call|join|কলে যোগ দিন|এখনই যোগ দিন|আবার যোগ দিন|যোগ দিন|কলে ফিরুন)$/i;
+        const p2 = /^(join audio chat|join voice chat|join voice call|join chat|অডিও চ্যাটে যোগ দিন)$/i;
+        const p3 = /^(start call|start|start audio call|start audio chat|start voice call|start voice chat|শুরু করুন|কল শুরু করুন)$/i;
+        const soft = /(join audio chat|join voice chat|join call|join now|join audio call|join voice call|return to call|rejoin call|কলে যোগ দিন|অডিও চ্যাটে যোগ দিন)/i;
+        const roots = [document.querySelector('[role="dialog"], [aria-modal="true"]'), document.querySelector('[role="main"]'), document].filter(Boolean);
+        let chosen = null;
+        for (const root of roots) {
+            const cands = [];
+            for (const el of root.querySelectorAll('[role="button"], button, a[role="button"]')) {
+                if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+                const st = window.getComputedStyle(el);
+                if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                const r = el.getBoundingClientRect();
+                if (r.width < 20 || r.height < 20) continue;
+                if (root === document && r.left < 220) continue;
+                const al = (el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+                const ti = (el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                const tx = (el.innerText || '').replace(/\s+/g, ' ').trim();
+                const label = (al + ' ' + ti + ' ' + tx).replace(/\s+/g, ' ').trim();
+                if (!label || label.length > 75 || bad.test(label)) continue;
+                if (p1.test(al) || p1.test(tx) || p1.test(ti)) cands.push({el, label: al || tx || ti, prio: 1, r});
+                else if (p2.test(al) || p2.test(tx) || p2.test(ti)) cands.push({el, label: al || tx || ti, prio: 2, r});
+                else if (allowStart && (p3.test(al) || p3.test(tx) || p3.test(ti))) cands.push({el, label: al || tx || ti, prio: 3, r});
+                else if (soft.test(label)) cands.push({el, label, prio: 4, r});
+            }
+            if (cands.length) {
+                cands.sort((a, b) => a.prio - b.prio);
+                chosen = cands[0];
+                break;
+            }
+        }
+        if (!chosen) return {found: false, label: ''};
+        if (!dryRun) {
+            chosen.el.scrollIntoView({block: 'center', inline: 'center'});
+            chosen.el.setAttribute('data-ah-join', '1');
+        }
+        const cr = chosen.el.getBoundingClientRect();
+        return {found: true, label: chosen.label, prio: chosen.prio, x: cr.left + cr.width / 2, y: cr.top + cr.height / 2};
+    }"""
+    try:
+        info = pg.evaluate(js, {"allowStart": bool(allow_start), "dryRun": bool(dry_run)})
+    except Exception as e:
+        return {"clicked": False, "found": False, "error": str(e)}
+    if not info or not info.get("found"):
+        return {"clicked": False, "found": False, "label": ""}
+    if dry_run:
+        return {"clicked": False, "found": True, "label": info.get("label", ""), "x": info.get("x", 0), "y": info.get("y", 0)}
+    return _ah_smart_click(pg, "data-ah-join", info.get("label", ""), info.get("x", 0), info.get("y", 0))
+
+def _ah_click_start_audio_call(pg, dry_run: bool = False) -> dict:
+    js = r"""(dryRun) => {
+        document.querySelectorAll('[data-ah-startcall="1"]').forEach(el => el.removeAttribute('data-ah-startcall'));
+        const okRe = /(^start\b.*\b(voice|audio)\b.*\b(call|chat)\b|^(voice|audio) (call|chat)\b|^start (a |an )?(group )?call\b|^call (group|chat|members)\b|অডিও কল|ভয়েস কল|ভয়েস কল|অডিও চ্যাট শুরু|কল করুন)/i;
+        const vidRe = /\b(video|camera)\b/i;
+        const badRe = /\b(end|leave|hang ?up|disconnect|mute|unmute|search|info|conversation|setting|settings|option|options|menu|more|close|back|minimize|profile|missed|decline|history|log|rename|nickname|photo|emoji|reply|forward|react|pin|delete|block|report|restrict|ignore|archive|unsend)\b/i;
+        const mainRoot = document.querySelector('[role="main"]');
+        const root = mainRoot || document;
+        const cands = [];
+        for (const el of root.querySelectorAll('[role="button"], button')) {
+            if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+            const st = window.getComputedStyle(el);
+            if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width < 18 || r.height < 18 || r.top < 0 || r.top > 240) continue;
+            if (!mainRoot && r.left < 240) continue;
+            const al = (el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+            const ti = (el.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+            const lbl = al || ti;
+            if (!lbl || lbl.length > 100 || vidRe.test(lbl)) continue;
+            const core = lbl.replace(/\s+with\s+.*/i, '').trim();
+            if (badRe.test(core)) continue;
+            if (okRe.test(core) || okRe.test(lbl)) cands.push({el, label: lbl, right: r.right, x: r.left + r.width / 2, y: r.top + r.height / 2});
+        }
+        cands.sort((a, b) => b.right - a.right);
+        if (!cands.length) return {found: false, label: ''};
+        if (!dryRun) cands[0].el.setAttribute('data-ah-startcall', '1');
+        return {found: true, label: cands[0].label, x: cands[0].x, y: cands[0].y};
+    }"""
+    try:
+        info = pg.evaluate(js, bool(dry_run))
+    except Exception as e:
+        return {"clicked": False, "found": False, "error": str(e)}
+    if not info or not info.get("found"):
+        return {"clicked": False, "found": False, "label": ""}
+    if dry_run:
+        return {"clicked": False, "found": True, "label": info.get("label", ""), "x": info.get("x", 0), "y": info.get("y", 0)}
+    return _ah_smart_click(pg, "data-ah-startcall", info.get("label", ""), info.get("x", 0), info.get("y", 0))
+
+def _ah_click_dialog_confirm(pg) -> dict:
+    js = r"""() => {
+        document.querySelectorAll('[data-ah-dlg="1"]').forEach(el => el.removeAttribute('data-ah-dlg'));
+        const dlgs = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]'));
+        if (!dlgs.length) return {found: false};
+        const okRe = /^(start( a| an)?( voice| audio| group)? (call|chat)|join( call| now| audio chat| voice chat| audio call)?|call|continue|allow|proceed|got it|ok|okay|confirm|শুরু করুন|কল করুন|যোগ দিন|চালিয়ে যান|চালিয়ে যান|অনুমতি দিন)$/i;
+        const badRe = /\b(cancel|decline|close|dismiss|not now|block|video|camera|deny|never|no)\b|বাতিল|বন্ধ/i;
+        for (const dlg of dlgs) {
+            for (const b of dlg.querySelectorAll('[role="button"], button')) {
+                if (b.disabled || b.getAttribute('aria-disabled') === 'true') continue;
+                const st = window.getComputedStyle(b);
+                if (!st || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') continue;
+                const r = b.getBoundingClientRect();
+                if (r.width < 20 || r.height < 20) continue;
+                const lbl = (b.getAttribute('aria-label') || b.innerText || b.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+                if (!lbl || lbl.length > 50 || badRe.test(lbl)) continue;
+                if (okRe.test(lbl)) {
+                    b.setAttribute('data-ah-dlg', '1');
+                    return {found: true, label: lbl, x: r.left + r.width / 2, y: r.top + r.height / 2};
+                }
+            }
+        }
+        return {found: false};
+    }"""
+    try:
+        info = pg.evaluate(js)
+    except Exception:
+        return {"clicked": False}
+    if not info or not info.get("found"):
+        return {"clicked": False}
+    return _ah_smart_click(pg, "data-ah-dlg", info.get("label", ""), info.get("x", 0), info.get("y", 0))
+
+def _ah_wait_main_ready(pg, max_sec: float = 12.0):
+    dl = time.time() + max_sec
+    while time.time() < dl:
+        try:
+            ready = pg.evaluate(r"""() => {
+                const m = document.querySelector('[role="main"]');
+                if (!m) return false;
+                const bs = m.querySelectorAll('[role="button"], button');
+                return bs.length >= 4;
+            }""")
+            if ready:
+                _ah_wait_ms(pg, 1200)
+                return True
+        except Exception:
+            pass
+        _ah_wait_ms(pg, 700)
+    return False
+
+def _ah_find_thread_by_name(pg, query: str) -> dict:
+    import re as _re
+    raw_clean = _re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff\ufe0e\ufe0f]", "", str(query or "")).strip()
+    q_raw = _ah_raw_norm(raw_clean)
+    q_norm = _ah_norm_text(raw_clean)
+    if not q_raw and not q_norm:
+        return {"ok": False, "error": "empty_query"}
+    q_tokens = [t for t in q_norm.split() if t]
+
+    def _score(text: str) -> int:
+        lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
+        title = lines[0] if lines else str(text or "")
+        tr = _ah_raw_norm(title)
+        tn = _ah_norm_text(title)
+        if q_raw and tr == q_raw:
+            return 100
+        if q_norm and tn == q_norm:
+            return 95
+        if q_raw and q_raw in tr:
+            return 88
+        if q_norm and len(q_norm) >= 3 and q_norm in tn:
+            return 82
+        if q_tokens and tn and all(tok in tn for tok in q_tokens):
+            return 70
+        hits = sum(1 for tok in q_tokens if tn and tok in tn)
+        if q_tokens and len(q_tokens) >= 2 and hits >= max(2, (len(q_tokens) + 1) // 2):
+            return 48 + hits * 5
+        return 0
+
+    def _scan_links():
+        try:
+            return pg.evaluate(r"""() => {
+                const out = [], seen = new Set();
+                for (const a of document.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"]')) {
+                    const href = a.getAttribute('href') || '';
+                    if (!href || seen.has(href)) continue;
+                    const txt = (a.innerText || a.getAttribute('aria-label') || '').trim();
+                    if (!txt) continue;
+                    seen.add(href);
+                    out.push({href: href.startsWith('http') ? href : ('https://www.facebook.com' + href), text: txt.slice(0, 180)});
+                }
+                return out;
+            }""")
+        except Exception:
+            return []
+
+    def _pick(min_score: int):
+        best = None
+        for row in _scan_links():
+            sc = _score(row.get("text", ""))
+            if sc >= min_score and (best is None or sc > best[0]):
+                best = (sc, row["href"], row["text"].splitlines()[0].strip())
+        if best:
+            k, u = _ah_classify_url(best[1])
+            if k == "thread":
+                return {"ok": True, "thread_url": u, "tid": _ah_extract_tid(u), "matched": best[2], "score": best[0]}
+        return None
+
+    try:
+        if "/messages" not in str(getattr(pg, "url", "")):
+            pg.goto("https://www.facebook.com/messages/", wait_until="domcontentloaded", timeout=45000)
+            _ah_wait_ms(pg, 3500)
+    except Exception as e:
+        return {"ok": False, "error": f"messages_goto_fail: {e}"}
+
+    hit = _pick(70)
+    if hit:
+        return hit
+
+    terms = [raw_clean]
+    if q_norm and q_norm != q_raw and len(q_norm) >= 2:
+        terms.append(q_norm)
+
+    sel = 'input[aria-label*="Search Messenger" i], input[placeholder*="Search Messenger" i], input[aria-label*="Search" i][role="combobox"], input[type="search"]'
+    for term in terms:
+        try:
+            inp = pg.locator(sel).first
+            if inp.count() == 0:
+                pg.goto("https://www.facebook.com/messages/", wait_until="domcontentloaded", timeout=45000)
+                _ah_wait_ms(pg, 3200)
+                inp = pg.locator(sel).first
+            if inp.count() == 0:
+                continue
+            inp.click(timeout=3000)
+            try:
+                pg.keyboard.press("Control+A")
+                pg.keyboard.press("Backspace")
+            except Exception:
+                pass
+            inp.fill(term, timeout=3000)
+            _ah_wait_ms(pg, 300)
+            try:
+                pg.keyboard.type(" ")
+                pg.keyboard.press("Backspace")
+            except Exception:
+                pass
+            _ah_wait_ms(pg, 3000)
+            hit = _pick(48)
+            if hit:
+                return hit
+            opts = pg.locator('[role="listbox"] [role="option"], [role="option"], [role="grid"] [role="row"]')
+            opt_best = None
+            for idx in range(min(opts.count(), 16)):
+                try:
+                    t = (opts.nth(idx).inner_text(timeout=800) or "").strip()
+                except Exception:
+                    continue
+                tl = t.lower()
+                if not t or "search messenger" in tl or "search messages for" in tl:
+                    continue
+                sc = _score(t)
+                if sc >= 48 and (opt_best is None or sc > opt_best[0]):
+                    opt_best = (sc, idx, t.splitlines()[0].strip())
+            if opt_best:
+                opts.nth(opt_best[1]).click(timeout=3000)
+                _ah_wait_ms(pg, 3200)
+                k, u = _ah_classify_url(getattr(pg, "url", ""))
+                if k == "thread":
+                    return {"ok": True, "thread_url": u, "tid": _ah_extract_tid(u), "matched": opt_best[2], "score": opt_best[0]}
+        except Exception:
+            continue
+    return {"ok": False, "error": "gc_not_found"}
+
+def _ah_find_only(ctx, query: str) -> dict:
+    try:
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+        pg = next((x for x in pages if not is_call_page(x)), None) or ctx.new_page()
+        return _ah_find_thread_by_name(pg, query)
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+def _ah_dump_dom(ctx, nav_url: str = "", wait_sec: float = 5.0) -> dict:
+    try:
+        if nav_url:
+            pages = [x for x in list(ctx.pages) if not x.is_closed()]
+            pg = next((x for x in pages if not is_call_page(x)), None) or (pages[0] if pages else ctx.new_page())
+            pg.goto(nav_url, wait_until="domcontentloaded", timeout=45000)
+            _ah_wait_ms(pg, int(float(wait_sec) * 1000))
+        tabs = []
+        for pg in [x for x in list(ctx.pages) if not x.is_closed()]:
+            try:
+                h = _ah_dom_hint(pg)
+                ok, reason, _ = _ah_call_state(pg) if is_call_page(pg) else (False, "not_call_page", {})
+                h["is_call"] = bool(is_call_page(pg))
+                h["in_call"] = ok
+                h["reason"] = reason
+                tabs.append(h)
+            except Exception as e:
+                tabs.append({"url": str(getattr(pg, "url", "")), "error": str(e)})
+        return {"ok": True, "id": AUTOHEAL_ID, "ipc_ver": AUTOHEAL_IPC_VER, "tabs": tabs}
+    except Exception as e:
+        return {"ok": False, "id": AUTOHEAL_ID, "ipc_ver": AUTOHEAL_IPC_VER, "error": str(e)}
+
+def do_leave_call_strict(ctx) -> dict:
+    try:
+        res = {}
+        try:
+            res = do_hangup(ctx, force=True)
+        except Exception as e:
+            res = {"err": str(e)}
+        return _ah_force_hangup_fallback(ctx, res)
+    except Exception as e:
+        return {"ok": False, "left": False, "error": str(e)}
+
+def do_join_call(ctx, thread_url: str = "", call_url: str = "", search_name: str = "", target_tid: str = "", allow_start_call: bool = False, switch_call: bool = False) -> dict:
+    try:
+        saved = _ah_save_urls(ctx)
+        t_url = (thread_url or "").strip()
+        c_url = (call_url or "").strip()
+        search_q = (search_name or "").strip()
+        want_tid = (target_tid or _ah_extract_tid(t_url) or _ah_extract_tid(c_url)).strip()
+        explicit_target = bool(t_url or c_url or search_q or want_tid)
+
+        # Fallback to saved URL ONLY when NO explicit target was requested (!ds / auto_heal)
+        if not explicit_target:
+            t_url = (saved.get("thread_url") or "").strip()
+            c_url = (saved.get("call_url") or "").strip()
+            want_tid = _ah_extract_tid(t_url) or _ah_extract_tid(c_url)
+
+        if not t_url and not c_url and want_tid:
+            t_url = f"https://www.facebook.com/messages/t/{want_tid}/"
+
+        pages = [x for x in list(ctx.pages) if not x.is_closed()]
+        main_pg = next((x for x in pages if not is_call_page(x)), None) or ctx.new_page()
+
+        # 1. Resolve search_name FIRST (while existing call stays untouched!)
+        matched_name = ""
+        if not t_url and not c_url and search_q:
+            found = _ah_find_thread_by_name(main_pg, search_q)
+            if not found.get("ok"):
+                return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "searched": True, "stage": "gc_not_found", "query": search_q, "error": found.get("error", "gc_not_found")}
+            t_url = found["thread_url"]
+            want_tid = found.get("tid", "")
+            matched_name = found.get("matched", "")
+
+        if not t_url and not c_url:
+            return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "stage": "no_url", "error": "No saved thread_url or call_url"}
+
+        in_call, active_u, reason, info = _ah_is_in_call(ctx)
+        if in_call:
+            cur_tid = _ah_extract_tid(active_u)
+            if want_tid and cur_tid and want_tid == cur_tid:
+                return {"ok": True, "joined": True, "ipc_ver": AUTOHEAL_IPC_VER, "already_in_call": True, "searched": bool(search_q), "matched": matched_name, "want_tid": want_tid, "reason": reason, "thread_url": t_url, "active_call_url": active_u, "body": info.get("body", ""), "stage": "already_in_call"}
+
+        def _confirm_call(pg):
+            ok, rsn, inf = _ah_call_state(pg)
+            if not ok:
+                return False, rsn, inf
+            _ah_wait_ms(pg, 2500)
+            return _ah_call_state(pg)
+
+        if t_url:
+            # 2. Load target thread cleanly in main_pg (clear leftover search typeahead!)
+            cur_u = str(getattr(main_pg, "url", ""))
+            if not cur_u.rstrip("/").startswith(t_url.rstrip("/")):
+                main_pg.goto(t_url, wait_until="domcontentloaded", timeout=45000)
+            _ah_wait_main_ready(main_pg, 12.0)
+            try:
+                main_pg.keyboard.press("Escape")
+                _ah_wait_ms(main_pg, 300)
+                main_pg.keyboard.press("Escape")
+            except Exception:
+                pass
+            _ah_wait_ms(main_pg, 800)
+
+            if want_tid and "/messages/e2ee/t/" not in t_url:
+                try:
+                    bl = (main_pg.evaluate("() => (document.body ? document.body.innerText : '').toLowerCase().slice(0, 500)") or "")
+                    if "this content isn't available" in bl or "page isn't available" in bl or "couldn't find this thread" in bl:
+                        e2ee_u = f"https://www.facebook.com/messages/e2ee/t/{want_tid}/"
+                        main_pg.goto(e2ee_u, wait_until="domcontentloaded", timeout=45000)
+                        _ah_wait_main_ready(main_pg, 12.0)
+                        t_url = e2ee_u
+                except Exception:
+                    pass
+
+            # 3. Verify a Join or Start button actually exists BEFORE leaving old call!
+            mode = ""
+            probe = {"found": False}
+            for _ in range(5):
+                probe = _ah_click_join(main_pg, allow_start=False, dry_run=True)
+                if probe.get("found"):
+                    mode = "join"
+                    break
+                _ah_wait_ms(main_pg, 1200)
+            if not mode and allow_start_call:
+                probe = _ah_click_start_audio_call(main_pg, dry_run=True)
+                if probe.get("found"):
+                    mode = "start"
+            if not mode:
+                return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "stage": "thread_no_btn", "thread_url": t_url, "hint": _ah_dom_hint(main_pg)}
+
+            # 4. Now safe to leave old call (if switching groups)
+            if in_call and (switch_call or explicit_target):
+                do_leave_call_strict(ctx)
+                _ah_wait_ms(main_pg, 1500)
+
+            # Close stale non-active call tabs so new call_pg detection is unambiguous
+            for sp in [x for x in list(ctx.pages) if not x.is_closed()]:
+                try:
+                    if sp is not main_pg and is_call_page(sp):
+                        sp.close()
+                except Exception:
+                    pass
+
+            before_ids = set(id(x) for x in [x for x in list(ctx.pages) if not x.is_closed()])
+            captured_pages = []
+            def _on_pg(np):
+                try:
+                    captured_pages.append(np)
+                except Exception:
+                    pass
+            has_on = False
+            try:
+                ctx.on("page", _on_pg)
+                has_on = True
+            except Exception:
+                pass
+
+            _ah_install_open_hook(main_pg)
+            c1 = _ah_click_join(main_pg, allow_start=False) if mode == "join" else _ah_click_start_audio_call(main_pg)
+            if not c1.get("clicked"):
+                if has_on:
+                    try: ctx.remove_listener("page", _on_pg)
+                    except Exception: pass
+                return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "stage": "thread_click_fail", "thread_url": t_url, "hint": _ah_dom_hint(main_pg)}
+
+            call_pg = None
+            dlg_clicked = []
+            mouse_retried = False
+            try:
+                for step in range(44):
+                    _ah_wait_ms(main_pg, 500)
+                    # Check captured event page
+                    live_cap = [x for x in captured_pages if not x.is_closed()]
+                    if live_cap:
+                        call_pg = live_cap[-1]
+                        break
+                    cur_pages = [x for x in list(ctx.pages) if not x.is_closed()]
+                    new_pgs = [x for x in cur_pages if id(x) not in before_ids]
+                    if new_pgs:
+                        call_pg = new_pgs[-1]
+                        break
+                    found_cp = next((x for x in cur_pages if is_call_page(x)), None)
+                    if found_cp is not None:
+                        call_pg = found_cp
+                        break
+                    # Check in-page confirmation dialog
+                    dc = _ah_click_dialog_confirm(main_pg)
+                    if dc.get("clicked"):
+                        dlg_clicked.append(dc.get("label", ""))
+                    # Check window.open interceptor fallback (bypasses popup blockers!)
+                    if step >= 10:
+                        opened = _ah_get_opened_urls(main_pg)
+                        call_u = next((u for u in reversed(opened) if "groupcall" in u.lower() or "call" in u.lower()), "")
+                        if call_u:
+                            call_pg = ctx.new_page()
+                            call_pg.goto(call_u, wait_until="domcontentloaded", timeout=45000)
+                            break
+                    # Retry click with real mouse coords once if still nothing at step 8
+                    if step == 8 and not mouse_retried and not dlg_clicked:
+                        mouse_retried = True
+                        mx, my = float(c1.get("x") or 0), float(c1.get("y") or 0)
+                        if mx > 10 and my > 10:
+                            try: main_pg.mouse.click(mx, my)
+                            except Exception: pass
+            finally:
+                if has_on:
+                    try: ctx.remove_listener("page", _on_pg)
+                    except Exception: pass
+
+            if call_pg is None:
+                return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "stage": "thread_no_popup", "btn1": c1.get("label", ""), "dlg": dlg_clicked, "thread_url": t_url, "hint": _ah_dom_hint(main_pg)}
+
+            _ah_wait_ms(call_pg, 2500)
+            last_btn2 = ""
+            for _ in range(12):
+                ok, rsn, inf = _confirm_call(call_pg)
+                if ok:
+                    _ah_save_urls(ctx)
+                    return {"ok": True, "joined": True, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "want_tid": want_tid, "stage": "thread_popup_ok", "btn1": c1.get("label", ""), "btn2": last_btn2, "dlg": dlg_clicked, "reason": rsn, "thread_url": t_url, "active_call_url": str(getattr(call_pg, "url", "")), "body": inf.get("body", "")}
+                c2 = _ah_click_join(call_pg, allow_start=True)
+                if c2.get("clicked"):
+                    last_btn2 = c2.get("label", "")
+                    for _ in range(8):
+                        _ah_wait_ms(call_pg, 1500)
+                        ok, rsn, inf = _confirm_call(call_pg)
+                        if ok:
+                            _ah_save_urls(ctx)
+                            return {"ok": True, "joined": True, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "want_tid": want_tid, "stage": "thread_popup_ok", "btn1": c1.get("label", ""), "btn2": last_btn2, "dlg": dlg_clicked, "reason": rsn, "thread_url": t_url, "active_call_url": str(getattr(call_pg, "url", "")), "body": inf.get("body", "")}
+                else:
+                    _ah_click_dialog_confirm(call_pg)
+                    _ah_wait_ms(call_pg, 1200)
+            return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "searched": bool(search_q), "matched": matched_name, "stage": "thread_popup_no_confirm", "btn1": c1.get("label", ""), "btn2": last_btn2, "dlg": dlg_clicked, "thread_url": t_url, "hint": _ah_dom_hint(call_pg)}
+
+        if in_call and (switch_call or explicit_target):
+            do_leave_call_strict(ctx)
+            _ah_wait_ms(main_pg, 1500)
+        main_pg.goto(c_url, wait_until="domcontentloaded", timeout=45000)
+        _ah_wait_ms(main_pg, 3500)
+        for _ in range(6):
+            c2 = _ah_click_join(main_pg, allow_start=True)
+            if c2.get("clicked"):
+                for _ in range(8):
+                    _ah_wait_ms(main_pg, 1500)
+                    ok, rsn, inf = _confirm_call(main_pg)
+                    if ok:
+                        _ah_save_urls(ctx)
+                        return {"ok": True, "joined": True, "ipc_ver": AUTOHEAL_IPC_VER, "want_tid": want_tid, "stage": "call_url_ok", "btn1": "", "btn2": c2.get("label", ""), "reason": rsn, "active_call_url": str(getattr(main_pg, "url", "")), "body": inf.get("body", "")}
+            _ah_wait_ms(main_pg, 1200)
+        return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "stage": "call_url_no_confirm", "hint": _ah_dom_hint(main_pg)}
+    except Exception as e:
+        return {"ok": False, "joined": False, "ipc_ver": AUTOHEAL_IPC_VER, "stage": "exception", "error": str(e)}
+# === [/AUTOHEAL-IPC] ===
+
+
+# === [AH-CLI-HU-FB] ===
+def _ah_cli_hangup_fallback(force=True):
+    import json as _json, os as _os, subprocess as _sp, time as _time
+    bid = 2
+    prof_path = str(globals().get("PROFILE_DIR", "") or "")
+    prof_name = _os.path.basename(prof_path.rstrip("/")) if prof_path else ""
+    if not prof_name:
+        return None
+    try:
+        ps_out = _sp.check_output(["ps", "-eo", "args"], text=True, stderr=_sp.DEVNULL, timeout=5)
+    except Exception:
+        return None
+    alive = any((f"/{prof_name}" in ln and "--type=renderer" in ln) for ln in ps_out.splitlines())
+    if not alive:
+        return None
+    cmd_f = str(globals().get("BROWSER_CMD_FILE", "") or "")
+    res_f = str(globals().get("BROWSER_RES_FILE", "") or "")
+    if not cmd_f or not res_f:
+        return None
+    def _aw(fp, obj):
+        tmp = f"{fp}.tmp.{_os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as f:
+            _json.dump(obj, f, ensure_ascii=True)
+        _os.replace(tmp, fp)
+    def _send(action, timeout_s=12.0):
+        rid = f"hu_{bid}_{action}_{int(_time.time()*1000)}_{_os.getpid()}"
+        payload = {"id": rid, "action": action, "force": bool(force), "ts": _time.time()}
+        if bid in (2, 3, 4, 5):
+            payload["target_id"] = bid
+        try:
+            _aw(cmd_f, payload)
+        except Exception as e:
+            return {"ok": False, "error": f"cmd_write_err: {e}"}
+        dl = _time.time() + timeout_s
+        while _time.time() < dl:
+            _time.sleep(0.35)
+            if _os.path.exists(res_f):
+                try:
+                    with open(res_f, "r", encoding="utf-8", errors="replace") as f:
+                        r = _json.load(f)
+                    if r.get("id") == rid:
+                        return r
+                except Exception:
+                    pass
+        return {"ok": False, "error": f"timeout_{action}"}
+    r1 = _send("hangup", 11.0)
+    if r1.get("ok") or r1.get("hung_up") or r1.get("left"):
+        return {"ok": True, "hung_up": True, "audio_stopped": True, "via": "ipc_hangup", "detail": r1}
+    if bid in (2, 3, 4, 5):
+        r2 = _send("leave_call", 14.0)
+        if r2.get("ok") or r2.get("left") or r2.get("hung_up"):
+            return {"ok": True, "hung_up": True, "audio_stopped": True, "via": "ipc_leave_call", "detail": r2}
+        return {"ok": False, "hung_up": False, "audio_stopped": True, "error": f"IPC hangup failed: {r1.get('error') or r1} / {r2.get('error') or r2}"}
+    return {"ok": False, "hung_up": False, "audio_stopped": True, "error": f"IPC hangup failed: {r1.get('error') or r1}"}
+# === [/AH-CLI-HU-FB] ===
+
 def open_messenger_browser(display: str = ":102"):
     """Opens persistent Playwright Chromium bound to SiyamVirtualMic."""
     from playwright.sync_api import sync_playwright
@@ -1549,6 +2467,7 @@ def open_messenger_browser(display: str = ":102"):
             args=[
                 "--mute-audio",
                 "--no-sandbox",
+        "--disable-popup-blocking",
                 "--disable-setuid-sandbox",
                 "--use-fake-ui-for-media-stream",
                 "--autoplay-policy=no-user-gesture-required",
@@ -1600,15 +2519,15 @@ def open_messenger_browser(display: str = ":102"):
             _cdp_t = __import__('time')
             _cdp_sess = None
             _mc_n = 0
-            _next_mem_clean = _cdp_t.monotonic() + 60
+            _next_mem_clean = _cdp_t.monotonic() + 3600
             while True:
                 if _cdp_t.monotonic() >= _next_mem_clean:
-                    _next_mem_clean = _cdp_t.monotonic() + 60
+                    _next_mem_clean = _cdp_t.monotonic() + 3600
                     try:
                         if _cdp_sess is None:
-                            _cdp_sess = ctx.new_cdp_session(page)
+                            _cdp_sess = None  # [disabled-for-call-stability]
                         _mc_n = (_mc_n + 1) if '_mc_n' in locals() else 1
-                        _mc_lvl = 'critical' if (_mc_n % 3 == 0) else 'moderate'
+                        _mc_lvl = 'critical' if (_mc_n % 5 == 0) else 'moderate'
                         _mc_ok = 0
                         for _m, _pr in (
                             ('HeapProfiler.collectGarbage', None),
@@ -1616,18 +2535,35 @@ def open_messenger_browser(display: str = ":102"):
                             ('Memory.simulatePressureNotification', {'level': _mc_lvl}),
                         ):
                             try:
-                                _cdp_sess.send(_m) if _pr is None else _cdp_sess.send(_m, _pr)
+                                pass  # [disabled-for-call-stability]
                                 _mc_ok += 1
                             except Exception:
                                 pass
-                        print(f'[MEM-CLEAN-1M] ok={_mc_ok}/3 lvl={_mc_lvl}', flush=True)
-                        _cdp_sess.send("Memory.simulatePressureNotification", {"level": "critical"})
-                        _cdp_sess.send("HeapProfiler.collectGarbage")
-                        _cdp_sess.send("Network.clearBrowserCache")
-                        print("[MEM-CLEAN] ok", flush=True)
+                        pass  # [disabled-mem-clean-log]
+                        pass  # [deduped] _cdp_sess.send("Memory.simulatePressureNotification", {"level": "critical"})
+                        pass  # [deduped] _cdp_sess.send("HeapProfiler.collectGarbage")
+                        pass  # [deduped] _cdp_sess.send("Network.clearBrowserCache")
+                        pass  # [disabled-mem-clean-log]
                     except Exception as _ce:
                         _cdp_sess = None
-                        print(f"[MEM-CLEAN] warn: {_ce}", flush=True)
+                        pass  # [disabled-mem-clean-log]
+                if '_ah_next_url' not in locals():
+                    _ah_next_url = time.monotonic() + 5
+                if time.monotonic() >= _ah_next_url:
+                    _ah_next_url = time.monotonic() + 15
+                    try:
+                        _ah_save_urls(ctx)
+                    except Exception:
+                        pass
+                if '_ah_hb_next' not in locals() or time.monotonic() >= _ah_hb_next:
+                    _ah_hb_next = time.monotonic() + 5
+                    try:
+                        _hbt = '/tmp/prince_hb_2.json.tmp'
+                        with open(_hbt, 'w', encoding='utf-8') as _hbf:
+                            _hbf.write(json.dumps({'id': 2, 'ts': time.time(), 'pid': os.getpid(), 'pages': len([_x for _x in list(ctx.pages) if not _x.is_closed()])}))
+                        os.replace(_hbt, '/tmp/prince_hb_2.json')
+                    except Exception:
+                        pass
                 time.sleep(0.4)
                 if not os.path.exists(BROWSER_CMD_FILE):
                     continue
@@ -1640,11 +2576,37 @@ def open_messenger_browser(display: str = ":102"):
                 if not cid or cid == last_cmd_id:
                     continue
                 last_cmd_id = cid
+                _ah_tid = cmd.get('target_id')
+                if _ah_tid is not None and str(_ah_tid) != '2':
+                    print(f'[IPC-BLOCK] expected=2 got={_ah_tid}', flush=True)
+                    continue
                 if cmd.get("action") == "hangup":
                     res = do_hangup(ctx, force=bool(cmd.get("force", False)))
                     res["id"] = cid
                     atomic_write_json(BROWSER_RES_FILE, res)
                     print(f"[browser_cmd] hangup -> {res}", flush=True)
+                elif cmd.get("action") == "get_tabs":
+                    res = _ah_get_tabs(ctx, fast=bool(cmd.get("fast", False)))
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
+                elif cmd.get("action") == "join_call":
+                    res = do_join_call(ctx, thread_url=cmd.get("thread_url", ""), call_url=cmd.get("call_url", ""), search_name=cmd.get("search_name", ""), target_tid=str(cmd.get("target_tid", "")), allow_start_call=bool(cmd.get("allow_start_call", False)), switch_call=bool(cmd.get("switch_call", False)))
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
+                    print(f"[browser_cmd] join_call -> {res}", flush=True)
+                elif cmd.get("action") == "leave_call":
+                    res = do_leave_call_strict(ctx)
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
+                    print(f"[browser_cmd] leave_call -> {res}", flush=True)
+                elif cmd.get("action") == "find_thread":
+                    res = _ah_find_only(ctx, cmd.get("query", ""))
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
+                elif cmd.get("action") == "dump_dom":
+                    res = _ah_dump_dom(ctx, nav_url=cmd.get("nav_url", ""), wait_sec=float(cmd.get("wait_sec", 5.0)))
+                    res["id"] = cid
+                    atomic_write_json(BROWSER_RES_FILE, res)
         except KeyboardInterrupt:
             pass
         finally:
@@ -1658,6 +2620,10 @@ def cli_hangup(force: bool = False) -> dict:
     if send_daemon({"cmd": "ping"}, timeout=28.0).get("ok"):
         send_daemon({"cmd": "stop"}, timeout=28.0)
     if not is_browser_running():
+        # [AH-CLI-HU-FB-WIRED]
+        _ah_fb = _ah_cli_hangup_fallback(force=True)
+        if _ah_fb is not None:
+            return _ah_fb
         return {"ok": False, "hung_up": False, "audio_stopped": True, "error": "Browser is not running"}
 
     req_id = f"hu_{int(time.time() * 1000)}_{os.getpid()}"

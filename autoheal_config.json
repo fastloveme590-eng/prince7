@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "protected_ids": [
+    1
+  ],
+  "allowed_ids": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "ram_mb_limit": 1200,
+  "total_anon_mb_limit": 1800,
+  "ram_pressure_bot_mb": 750,
+  "mem_avail_floor_mb": 700,
+  "cpu_pct_limit": 95,
+  "cpu_streak_required": 4,
+  "min_uptime_sec": 600,
+  "cooldown_sec": 1800,
+  "global_gap_sec": 300,
+  "max_restarts_per_hour": 2
+}

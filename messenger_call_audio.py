@@ -45,9 +45,9 @@ STATE_FILE = os.path.join(BASE_DIR, "call_audio_state_3.json")
 
 AUDIO_SOCK = "/tmp/siyam_audio_3.sock"
 DAEMON_LOG = "/tmp/siyam_audio_daemon_3.log"
-DAEMON_PID_FILE = os.path.join(BASE_DIR, ".msg_audio_daemon_3.pid")
-BROWSER_CMD_FILE = "/tmp/siyam_browser_cmd_3.json"
-BROWSER_RES_FILE = "/tmp/siyam_browser_res_3.json"
+DAEMON_PID_FILE = os.path.join(BASE_DIR, ".msg_audio_daemon_id1.pid")
+BROWSER_CMD_FILE = "/tmp/prince_browser_cmd_1.json"
+BROWSER_RES_FILE = "/tmp/prince_browser_res_1.json"
 
 SINK_NAME = "SiyamSink3"
 SOURCE_NAME = "SiyamVirtualMic3"
@@ -307,7 +307,7 @@ def _safe_int(val, default: int, lo: int, hi: int) -> int:
 def atomic_write_json(path: str, data: dict):
     tmp = f"{path}.tmp.{os.getpid()}"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8", "replace").decode("utf-8"))
     os.replace(tmp, path)
 
 
@@ -1510,6 +1510,63 @@ def do_hangup(ctx, force: bool = False) -> dict:
     }
 
 
+
+# === [AH-CLI-HU-FB] ===
+def _ah_cli_hangup_fallback(force=True):
+    import json as _json, os as _os, subprocess as _sp, time as _time
+    bid = 1
+    prof_path = str(globals().get("PROFILE_DIR", "") or "")
+    prof_name = _os.path.basename(prof_path.rstrip("/")) if prof_path else ""
+    if not prof_name:
+        return None
+    try:
+        ps_out = _sp.check_output(["ps", "-eo", "args"], text=True, stderr=_sp.DEVNULL, timeout=5)
+    except Exception:
+        return None
+    alive = any((f"/{prof_name}" in ln and "--type=renderer" in ln) for ln in ps_out.splitlines())
+    if not alive:
+        return None
+    cmd_f = str(globals().get("BROWSER_CMD_FILE", "") or "")
+    res_f = str(globals().get("BROWSER_RES_FILE", "") or "")
+    if not cmd_f or not res_f:
+        return None
+    def _aw(fp, obj):
+        tmp = f"{fp}.tmp.{_os.getpid()}"
+        with open(tmp, "w", encoding="utf-8") as f:
+            _json.dump(obj, f, ensure_ascii=True)
+        _os.replace(tmp, fp)
+    def _send(action, timeout_s=12.0):
+        rid = f"hu_{bid}_{action}_{int(_time.time()*1000)}_{_os.getpid()}"
+        payload = {"id": rid, "action": action, "force": bool(force), "ts": _time.time()}
+        if bid in (2, 3, 4, 5):
+            payload["target_id"] = bid
+        try:
+            _aw(cmd_f, payload)
+        except Exception as e:
+            return {"ok": False, "error": f"cmd_write_err: {e}"}
+        dl = _time.time() + timeout_s
+        while _time.time() < dl:
+            _time.sleep(0.35)
+            if _os.path.exists(res_f):
+                try:
+                    with open(res_f, "r", encoding="utf-8", errors="replace") as f:
+                        r = _json.load(f)
+                    if r.get("id") == rid:
+                        return r
+                except Exception:
+                    pass
+        return {"ok": False, "error": f"timeout_{action}"}
+    r1 = _send("hangup", 11.0)
+    if r1.get("ok") or r1.get("hung_up") or r1.get("left"):
+        return {"ok": True, "hung_up": True, "audio_stopped": True, "via": "ipc_hangup", "detail": r1}
+    if bid in (2, 3, 4, 5):
+        r2 = _send("leave_call", 14.0)
+        if r2.get("ok") or r2.get("left") or r2.get("hung_up"):
+            return {"ok": True, "hung_up": True, "audio_stopped": True, "via": "ipc_leave_call", "detail": r2}
+        return {"ok": False, "hung_up": False, "audio_stopped": True, "error": f"IPC hangup failed: {r1.get('error') or r1} / {r2.get('error') or r2}"}
+    return {"ok": False, "hung_up": False, "audio_stopped": True, "error": f"IPC hangup failed: {r1.get('error') or r1}"}
+# === [/AH-CLI-HU-FB] ===
+
 def open_messenger_browser(display: str = ":101"):
     """Opens persistent Playwright Chromium bound to SiyamVirtualMic."""
     from playwright.sync_api import sync_playwright
@@ -1600,13 +1657,13 @@ def open_messenger_browser(display: str = ":101"):
             _cdp_t = __import__('time')
             _cdp_sess = None
             _mc_n = 0
-            _next_mem_clean = _cdp_t.monotonic() + 60
+            _next_mem_clean = _cdp_t.monotonic() + 3600
             while True:
                 if _cdp_t.monotonic() >= _next_mem_clean:
-                    _next_mem_clean = _cdp_t.monotonic() + 60
+                    _next_mem_clean = _cdp_t.monotonic() + 3600
                     try:
                         if _cdp_sess is None:
-                            _cdp_sess = ctx.new_cdp_session(page)
+                            _cdp_sess = None  # [disabled-for-call-stability]
                         _mc_n = (_mc_n + 1) if '_mc_n' in locals() else 1
                         _mc_lvl = 'critical' if (_mc_n % 3 == 0) else 'moderate'
                         _mc_ok = 0
@@ -1616,18 +1673,27 @@ def open_messenger_browser(display: str = ":101"):
                             ('Memory.simulatePressureNotification', {'level': _mc_lvl}),
                         ):
                             try:
-                                _cdp_sess.send(_m) if _pr is None else _cdp_sess.send(_m, _pr)
+                                pass  # [disabled-for-call-stability]
                                 _mc_ok += 1
                             except Exception:
                                 pass
-                        print(f'[MEM-CLEAN-1M] ok={_mc_ok}/3 lvl={_mc_lvl}', flush=True)
-                        _cdp_sess.send("Memory.simulatePressureNotification", {"level": "critical"})
-                        _cdp_sess.send("HeapProfiler.collectGarbage")
-                        _cdp_sess.send("Network.clearBrowserCache")
-                        print("[MEM-CLEAN] ok", flush=True)
+                        pass  # [disabled-mem-clean-log]
+                        pass  # [disabled-for-call-stability]
+                        pass  # [disabled-for-call-stability]
+                        pass  # [disabled-for-call-stability]
+                        pass  # [disabled-mem-clean-log]
                     except Exception as _ce:
                         _cdp_sess = None
-                        print(f"[MEM-CLEAN] warn: {_ce}", flush=True)
+                        pass  # [disabled-mem-clean-log]
+                if '_ah_hb_next' not in locals() or time.monotonic() >= _ah_hb_next:
+                    _ah_hb_next = time.monotonic() + 5
+                    try:
+                        _hbt = '/tmp/prince_hb_1.json.tmp'
+                        with open(_hbt, 'w', encoding='utf-8') as _hbf:
+                            _hbf.write(json.dumps({'id': 1, 'ts': time.time(), 'pid': os.getpid(), 'pages': len([_x for _x in list(ctx.pages) if not _x.is_closed()])}))
+                        os.replace(_hbt, '/tmp/prince_hb_1.json')
+                    except Exception:
+                        pass
                 time.sleep(0.4)
                 if not os.path.exists(BROWSER_CMD_FILE):
                     continue
@@ -1640,6 +1706,10 @@ def open_messenger_browser(display: str = ":101"):
                 if not cid or cid == last_cmd_id:
                     continue
                 last_cmd_id = cid
+                _ah_tid = cmd.get('target_id')
+                if _ah_tid is not None and str(_ah_tid) != '1':
+                    print(f'[IPC-BLOCK] expected=1 got={_ah_tid}', flush=True)
+                    continue
                 if cmd.get("action") == "hangup":
                     res = do_hangup(ctx, force=bool(cmd.get("force", False)))
                     res["id"] = cid
@@ -1658,6 +1728,10 @@ def cli_hangup(force: bool = False) -> dict:
     if send_daemon({"cmd": "ping"}, timeout=28.0).get("ok"):
         send_daemon({"cmd": "stop"}, timeout=28.0)
     if not is_browser_running():
+        # [AH-CLI-HU-FB-WIRED]
+        _ah_fb = _ah_cli_hangup_fallback(force=True)
+        if _ah_fb is not None:
+            return _ah_fb
         return {"ok": False, "hung_up": False, "audio_stopped": True, "error": "Browser is not running"}
 
     req_id = f"hu_{int(time.time() * 1000)}_{os.getpid()}"
