@@ -248,9 +248,23 @@ async function runChatCommand(botKey, rawText, replyTo) {
   const low = txt.toLowerCase();
   const { spawn } = require("child_process");
   if (!txt) return null;
-  if (txt === "👍") return "😚";
+  const SIYAM_REPLIES = [
+    "╭•┄┅════❁🌺❁════┅┄•╮\n\n✢━━━━━━━━━━━━━━━✢\n●───༆ কেউ সিয়াম বসের বউকে দেখছো নি সিয়াম বস তার বউকে খুজে পাচ্ছে না 👻😩😑\n\n╰•┄┅════❁🌺❁════┅┄•╯\n✢━━━━━━━━━━━━━━━✢",
+    "╭•┄┅════❁🌺❁════┅┄•╮\n\n✢━━━━━━━━━━━━━━━✢\n⸙//ফেসবুকে একটা বিন নাই এজন্য সিয়াম বস ফেসবুকে নাগিনদের ধরতে পারছে না 🐸🐷🐍\n\n╰•┄┅════❁🌺❁════┅┄•╯\n✢━━━━━━━━━━━━━━━✢",
+    "╭•┄┅════❁🌺❁════┅┄•╮\n\n✢━━━━━━━━━━━━━━━✢\n⸙//সিয়াম বসের নেতৃত্বে আমি আজ ও সিঙ্গেল___🐸😑🐍🐷\n\n╰•┄┅════❁🌺❁════┅┄•╯\n✢━━━━━━━━━━━━━━━✢",
+    "😎😁😁😁বাংলা চটি হিসাব অনুযায়ী ২০০৭ নাম্বার পৃষ্ঠায় লেখা হয়েছিল... সেটা দেখতে চোখ রাখুন সিয়াম ভাইয়ের বাংলা হিসাব ৬১ নং কবিতার লাইনে 😌✨",
+    "- সিয়াম বস তার হবু বউকে নিয়ে ঘুরতে গেছে - 😎😐🥹\n\nবসের ৭টা না ১০ টা না ১ টাই বউ তাও আবার শুধুমাত্র চটি গল্পে বাস্তবে আর না 😝🥺🌝",
+    "- সিয়াম boss তার future বউকে নিয়ে market এ🫠\nবউ বলে, আমার কি লাগে? সিয়াম বস বললো কি চাও তুমি তোমাকে তাই দিবো 🥺\nবসের বউ বললো আমার পুরা মার্কেট চাই সিয়াম বস তার বন্ধু আলীকে কল দিয়ে বলে বন্ধু এটা কি মেয়ে ঠিক করেছিস 😭😭",
+    "বস সিয়াম এবং আলী - বের হয়েছে বন্ধু রকির জিএফ খুঁজতে বন্ধু রকির ফিউচার জিএফ এখনো পাওয়া যায়নি কেউ হলে লাইন দিয়ে বসে থাক 😎😁😝",
+  ];
+  if (txt === "👍") {
+    return botKey === "siyam" ? SIYAM_REPLIES[Math.floor(Math.random() * SIYAM_REPLIES.length)] : "😚";
+  }
   if (/^(baby|bby|bot|jan|babu|janu)(\s|$)/i.test(low)) {
     const rest = txt.replace(/^\S+\s*/, "").trim();
+    if (!rest && botKey === "siyam") {
+      return SIYAM_REPLIES[Math.floor(Math.random() * SIYAM_REPLIES.length)];
+    }
     if (!rest) {
       const ran = ["😚", "Yes 😀, I am here", "What's up?", "Bolo jaan ki korte panmr jonno"];
       return ran[Math.floor(Math.random() * ran.length)];
