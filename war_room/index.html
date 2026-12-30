@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Bot War Room</title>
+<style>
+  :root{--bg:#080c14;--card:#111827;--bd:#1f2937;--txt:#f3f4f6;--mut:#9ca3af;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--acc:#3b82f6}
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);max-width:640px;margin-inline:auto}
+  #login{margin-top:18vh;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:22px;text-align:center}
+  #login input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--bd);background:#0b1120;color:#fff;font-size:20px;letter-spacing:6px;text-align:center;margin:12px 0}
+  .btn{border:0;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13px;cursor:pointer;color:#fff;background:var(--acc)}
+  .btn:active{transform:scale(.97)}
+  .btn.ok{background:var(--ok)}.btn.warn{background:var(--warn);color:#111}.btn.bad{background:var(--bad)}.btn.ghost{background:#1f2937;color:#e5e7eb}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .top{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:10px}
+  .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .hdr h1{margin:0;font-size:17px;letter-spacing:.4px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+  .stat{background:#0b1120;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+  .bar{height:5px;background:#1f2937;border-radius:5px;overflow:hidden;margin-top:5px}
+  .fill{height:100%;background:linear-gradient(90deg,#10b981,#3b82f6);transition:width .3s}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .tab{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+  .tab.active{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--bad)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .botbar{display:flex;gap:6px;margin-bottom:10px}
+  .botbar .btn{flex:1}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+  .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .name{font-weight:700;font-size:15px;cursor:pointer}
+  .pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:#1f2937;color:#d1d5db}
+  .pill.call{background:#064e3b;color:#34d399}.pill.lock{background:#78350f;color:#fbbf24}
+  .meta{display:flex;gap:12px;font-size:12px;color:var(--mut);margin:8px 0}
+  .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+  .joinrow{display:flex;gap:6px}
+  .joinrow input{flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:#0b1120;color:#fff;font-size:13px}
+  .log{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:11px;color:#9ca3af;max-height:170px;overflow:auto;line-height:1.5}
+  #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;border:1px solid #374151;display:none;z-index:99;max-width:92vw;text-align:center}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>Bot & VPS War Room</h2>
+  <p style="color:#9ca3af;font-size:13px;margin:0">Enter 6-digit PIN</p>
+  <input id="pinIn" type="password"   placeholder="••••••">
+  <button class="btn" style="width:100%;padding:14px" onclick="doLogin()">Enter</button>
+  <div id="lErr" style="color:#ef4444;font-size:13px;margin-top:8px"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <div class="hdr">
+      <h1>WAR ROOM</h1>
+      <span style="font-size:12px;color:var(--mut)" id="vUp">Up: -</span>
+    </div>
+    <div class="stats">
+      <div class="stat">CPU: <b id="vCpu">-</b>% (<span id="vLoad">-</span>)<div class="bar"><div class="fill" id="bCpu"></div></div></div>
+      <div class="stat">RAM: <b id="vRam">-</b><div class="bar"><div class="fill" id="bRam"></div></div></div>
+      <div class="stat">Free: <b id="vFree">-</b> MB</div>
+      <div class="stat">Swap: <b id="vSwap">-</b></div>
+    </div>
+    <div id="id1log" style="font-size:11px;color:#fbbf24;margin-top:8px"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tPrince" onclick="setBot('prince')"><span class="dot" id="dPrince"></span><b>Prince7</b><div style="font-size:11px;color:var(--mut)" id="mPrince">-</div></div>
+    <div class="tab" id="tSiyam" onclick="setBot('siyam')"><span class="dot" id="dSiyam"></span><b>Siyam7</b><div style="font-size:11px;color:var(--mut)" id="mSiyam">-</div></div>
+  </div>
+
+  <div class="botbar">
+    <button class="btn ok" onclick="botAct('bot_start')">Start Bot</button>
+    <button class="btn warn" onclick="botAct('bot_restart')">Restart Bot</button>
+    <button class="btn bad" onclick="botAct('bot_stop')">Stop Bot</button>
+  </div>
+
+  <div id="cards"></div>
+
+  <div class="log">
+    <b style="color:#fff">Auto-Heal Live Feed</b>
+    <div id="feed"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+let PIN = localStorage.getItem('wr_pin') || '';
+let BOT = 'prince';
+let timer = null;
+const $ = id => document.getElementById(id);
+
+function fmtUp(s){
+  if (!s) return '0m';
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 3200);
+}
+async function api(url, opts={}){
+  opts.headers = Object.assign({'x-pin': PIN, 'Content-Type': 'application/json'}, opts.headers||{});
+  const r = await fetch(url, opts);
+  const j = await r.json();
+  if (r.status === 403 && url.includes('/api/status')) throw new Error('BAD_PIN');
+  return j;
+}
+async function doLogin(){
+  PIN = $('pinIn').value.trim();
+  if (!PIN) return;
+  try {
+    await api('/api/status?bot=' + BOT);
+    localStorage.setItem('wr_pin', PIN);
+    $('login').classList.add('hide');
+    $('app').classList.remove('hide');
+    refresh();
+    timer = setInterval(refresh, 5000);
+  } catch (e) { $('lErr').textContent = 'Wrong PIN'; }
+}
+function setBot(b){
+  BOT = b;
+  $('tPrince').classList.toggle('active', b==='prince');
+  $('tSiyam').classList.toggle('active', b==='siyam');
+  refresh();
+}
+async function botAct(act){
+  const lbl = act.replace('bot_','').toUpperCase();
+  if (!confirm(`${BOT.toUpperCase()} -> ${lbl}?`)) return;
+  const r = await api('/api/action', {method:'POST', body:JSON.stringify({bot:BOT, action:act})});
+  toast(r.msg || r.error || 'Done');
+  setTimeout(refresh, 1500);
+}
+async function idAct(id, action){
+  let body = {bot:BOT, id, action};
+  if (action === 'join') {
+    const inp = $('j_'+id);
+    const target = (inp ? inp.value.trim() : '');
+    if (!target) return toast('Enter GC name or TID');
+    body.target = target;
+  }
+  if (action === 'refresh' || action === 'leave') {
+    if (!confirm(`ID ${id} -> ${action.toUpperCase()}?`)) return;
+  }
+  toast(`ID ${id}: ${action}...`);
+  const r = await api('/api/action', {method:'POST', body:JSON.stringify(body)});
+  toast(r.msg || r.error || 'Done');
+  setTimeout(refresh, 1200);
+}
+async function editLabel(id, cur){
+  const n = prompt(`Name for ${BOT} ID ${id}:`, cur);
+  if (n === null) return;
+  const r = await api('/api/label', {method:'POST', body:JSON.stringify({bot:BOT, id, label:n})});
+  if (r.ok) { toast('Saved!'); refresh(); }
+}
+async function refresh(){
+  try {
+    const d = await api('/api/status?bot=' + BOT);
+    if (!d.ok) return;
+    const v = d.vps, m = v.mem;
+    const ramPct = m.total ? Math.round((m.used/m.total)*100) : 0;
+    $('vUp').textContent = 'Up: ' + fmtUp(v.uptime_sec);
+    $('vCpu').textContent = v.cpu_pct;
+    $('vLoad').textContent = v.load[0];
+    $('bCpu').style.width = Math.min(100, v.cpu_pct) + '%';
+    $('vRam').textContent = `${(m.used/1024).toFixed(1)}/${(m.total/1024).toFixed(1)}GB`;
+    $('bRam').style.width = Math.min(100, ramPct) + '%';
+    $('vFree').textContent = m.avail;
+    $('vSwap').textContent = `${m.swapUsed}/${m.swapTotal}MB`;
+    $('id1log').textContent = v.id1_log ? ('ID1 Guard: ' + v.id1_log) : '';
+
+    const p = d.pm2.prince, s = d.pm2.siyam;
+    $('dPrince').classList.toggle('on', p.online);
+    $('mPrince').textContent = p.online ? `ONLINE • ${fmtUp(p.uptime)} • ${p.memMb}MB` : 'OFFLINE';
+    $('dSiyam').classList.toggle('on', s.online);
+    $('mSiyam').textContent = s.online ? `ONLINE • ${fmtUp(s.uptime)} • ${s.memMb}MB` : 'OFFLINE';
+
+    const focusId = document.activeElement && document.activeElement.id.startsWith('j_') ? document.activeElement.id : null;
+    if (!focusId) {
+      $('cards').innerHTML = d.ids.map(c => `
+        <div class="card">
+          <div class="row1">
+            <div class="name" onclick="editLabel(${c.id}, '${c.label.replace(/'/g,"")}')">ID ${c.id} • ${c.label} ✎</div>
+            <div>
+              ${c.protected ? '<span class="pill lock">LOCKED</span> ' : ''}
+              <span class="pill ${c.in_call?'call':''}">${c.in_call?'IN CALL':(c.running?'IDLE':'OFF')}</span>
+            </div>
+          </div>
+          <div class="meta">
+            <span>RAM: <b>${Math.round(c.rss_mb)}MB</b></span>
+            <span>CPU: <b>${c.cpu_pct}%</b></span>
+            <span>Up: <b>${fmtUp(c.uptime_sec)}</b></span>
+          </div>
+          <div class="acts">
+            <button class="btn ghost" onclick="idAct(${c.id},'mute')">Mute</button>
+            <button class="btn ghost" onclick="idAct(${c.id},'unmute')">Unmute</button>
+            <button class="btn warn" ${c.protected?'disabled':''} onclick="idAct(${c.id},'refresh')">!ds</button>
+            <button class="btn bad" ${c.protected?'disabled':''} onclick="idAct(${c.id},'leave')">!lv</button>
+          </div>
+          <div class="joinrow">
+            <input id="j_${c.id}" placeholder="GC Name or TID">
+            <button class="btn ok" onclick="idAct(${c.id},'join')">Join</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    $('feed').innerHTML = (d.heal_log||[]).map(l => `<div>${l.replace(/</g,'&lt;')}</div>`).join('');
+  } catch (e) {
+    if (e.message === 'BAD_PIN') { localStorage.removeItem('wr_pin'); location.reload(); }
+  }
+}
+if (PIN) { $('pinIn').value = PIN; doLogin(); }
+</script>
+</body>
+</html>
