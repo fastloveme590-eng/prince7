@@ -13,7 +13,7 @@ def bot_lock_path(bid: int) -> Path:
     return Path(f"/tmp/auto_heal_bot_{int(bid)}.lock")
 LOG_FILE = Path("/var/log/auto_heal.log")
 ROLL_SH = "/usr/local/bin/prince_roll.sh"
-HARD_LOCKED_IDS = {1}
+HARD_LOCKED_IDS = set()
 
 def _read_profile(script_path: Path, fallback: str) -> str:
     try:
@@ -36,6 +36,16 @@ BOTS = {
         "log_file": f"/tmp/prince_roll_{i}.log",
     }
     for i in (2, 3, 4, 5)
+}
+BOTS[1] = {
+    "script": str(BASE / "messenger_call_audio.py"),
+    "profile": _read_profile(BASE / "messenger_call_audio.py", "messenger_browser_profile_3"),
+    "display": ":101",
+    "cmd_file": "/tmp/prince_browser_cmd_1.json",
+    "res_file": "/tmp/prince_browser_res_1.json",
+    "hb_file": "/tmp/prince_hb_1.json",
+    "url_file": str(BASE / "autoheal_url_1.json"),
+    "log_file": "/tmp/prince_roll_1.log",
 }
 
 def _norm(s: str) -> str:
@@ -659,7 +669,7 @@ def run_tick():
     candidates = []
 
     for bid in cfg["allowed_ids"]:
-        if bid in HARD_LOCKED_IDS or bid not in BOTS:
+        if bid in HARD_LOCKED_IDS or bid in cfg["protected_ids"] or bid not in BOTS:
             continue
         m = measure_bot(bid, sample_sec=2.0)
         if not m["running"]:

@@ -40,6 +40,32 @@
   .log{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;font-size:11px;color:#9ca3af;max-height:170px;overflow:auto;line-height:1.5}
   #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;border:1px solid #374151;display:none;z-index:99;max-width:92vw;text-align:center}
   .hide{display:none!important}
+
+  .mc-box{margin-top:16px;background:#0d111a;border:1px solid #263044;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+  .mc-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(90deg,#181f30,#121826);border-bottom:1px solid #263044}
+  .mc-head b{font-size:14px;color:#fff}.mc-head small{color:#60a5fa;font-size:11px;margin-left:6px}
+  .mc-del{background:#7f1d1d;color:#fecaca;border:0;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer}
+  .mc-msgs{height:360px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#090d14}
+  .mc-row{display:flex;flex-direction:column;max-width:82%}
+  .mc-row.user{align-self:flex-end;align-items:flex-end}
+  .mc-row.bot{align-self:flex-start;align-items:flex-start}
+  .mc-bub{padding:8px 12px;border-radius:16px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+  .mc-row.user .mc-bub{background:linear-gradient(135deg,#0084ff,#7c3aed);color:#fff;border-bottom-right-radius:4px}
+  .mc-row.bot .mc-bub{background:#1f2937;color:#e5e7eb;border-bottom-left-radius:4px}
+  .mc-meta{font-size:10px;color:#64748b;margin-top:2px;display:flex;gap:8px;align-items:center}
+  .mc-meta button{background:none;border:0;color:#60a5fa;font-size:10px;cursor:pointer;padding:0}
+  .mc-rep-quote{font-size:10px;color:#93c5fd;background:rgba(255,255,255,.06);padding:3px 7px;border-left:2px solid #3b82f6;border-radius:4px;margin-bottom:3px;max-width:100%}
+  .mc-media img{max-width:220px;border-radius:10px;display:block;margin-top:4px}
+  .mc-media video{max-width:240px;max-height:260px;border-radius:10px;display:block;margin-top:4px;background:#000}
+  .mc-media audio{max-width:230px;margin-top:4px}
+  .mc-repbar{display:none;justify-content:space-between;align-items:center;padding:6px 12px;background:#172033;border-top:1px solid #263044;font-size:11px;color:#93c5fd}
+  .mc-inp{display:flex;gap:6px;padding:8px 10px;background:#111726;border-top:1px solid #263044;align-items:center}
+  .mc-inp input[type=text]{flex:1;background:#090d14;border:1px solid #334155;border-radius:20px;color:#fff;padding:8px 12px;font-size:13px;outline:none}
+  .mc-ic{background:#1e293b;border:0;color:#e2e8f0;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .mc-send{background:#0084ff;border:0;color:#fff;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .fp-wrap{margin-top:10px;text-align:center}.fp-link{background:none;border:0;color:#60a5fa;font-size:12px;cursor:pointer;text-decoration:underline}
+  .fp-box{display:none;margin-top:10px;padding:12px;background:#111827;border:1px solid #334155;border-radius:10px;text-align:left}
+  .fp-box input{width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border-radius:8px;border:1px solid #334155;background:#090d14;color:#fff}
 </style>
 </head>
 <body>
@@ -212,6 +238,113 @@ async function refresh(){
   }
 }
 if (PIN) { $('pinIn').value = PIN; doLogin(); }
+</script>
+
+<div class="mc-box">
+  <div class="mc-head">
+    <div><b id="mcTitle">Prince7 Control Chat</b><small>Messenger Mode</small></div>
+    <button class="mc-del" onclick="mcClear()">Delete All Chat</button>
+  </div>
+  <div id="mcMsgs" class="mc-msgs"></div>
+  <div id="mcRepBar" class="mc-repbar"><span id="mcRepTxt"></span><button class="mc-ic" style="width:24px;height:24px;font-size:12px" onclick="mcCancelReply()">✕</button></div>
+  <div class="mc-inp">
+    <input id="mcFile" type="file" accept="image/*,video/*,audio/*" style="display:none" onchange="mcUpload(this)">
+    <button class="mc-ic" title="Photo/Video/Audio" onclick="document.getElementById('mcFile').click()">📎</button>
+    <input id="mcIn" type="text" placeholder="!ds 2,5 | !mute 2 | !join 1 GC | !set 5" onkeydown="if(event.key==='Enter')mcSend()">
+    <button class="mc-send" onclick="mcSend()">Send</button>
+    <button class="mc-ic" title="Like" onclick="mcLike()">👍</button>
+  </div>
+</div>
+
+<script>
+let mcReply = null, mcLastBot = '';
+function mcCurBot() { return (typeof curBot !== 'undefined' && curBot === 'siyam') ? 'siyam' : 'prince'; }
+function mcEsc(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function mcLoad(scroll) {
+  if (!PIN) return;
+  const bk = mcCurBot();
+  const t = document.getElementById('mcTitle');
+  if (t) t.textContent = (bk === 'siyam' ? 'Siyam7' : 'Prince7') + ' Control Chat';
+  try {
+    const r = await fetch('/api/chat/list?bot=' + bk, { headers: { 'x-pin': PIN } });
+    const d = await r.json();
+    if (!d.ok) return;
+    const box = document.getElementById('mcMsgs');
+    const atBot = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    box.innerHTML = (d.messages || []).map(m => {
+      const time = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+      const rq = m.replyTo ? `<div class="mc-rep-quote">↩ ${mcEsc(m.replyTo.text || (m.replyTo.media && m.replyTo.media.name) || 'Media')}</div>` : '';
+      let med = '';
+      if (m.media) {
+        if (m.media.kind === 'image') med = `<div class="mc-media"><img src="${m.media.url}" loading="lazy"></div>`;
+        else if (m.media.kind === 'video') med = `<div class="mc-media"><video src="${m.media.url}" controls playsinline preload="metadata"></video></div>`;
+        else med = `<div class="mc-media"><audio src="${m.media.url}" controls></audio></div>`;
+      }
+      const txt = m.text ? `<div>${mcEsc(m.text)}</div>` : '';
+      const payload = encodeURIComponent(JSON.stringify({ id: m.id, text: m.text || '', media: m.media || null }));
+      return `<div class="mc-row ${m.role}"><div class="mc-bub">${rq}${txt}${med}</div><div class="mc-meta"><span>${time}</span><button onclick="mcSetReply('${payload}')">↩ Reply</button></div></div>`;
+    }).join('');
+    if (scroll || atBot || mcLastBot !== bk) { box.scrollTop = box.scrollHeight; mcLastBot = bk; }
+  } catch {}
+}
+function mcSetReply(enc) {
+  mcReply = JSON.parse(decodeURIComponent(enc));
+  document.getElementById('mcRepTxt').textContent = 'Replying: ' + (mcReply.text || (mcReply.media && mcReply.media.name) || 'Media');
+  document.getElementById('mcRepBar').style.display = 'flex';
+  document.getElementById('mcIn').focus();
+}
+function mcCancelReply() { mcReply = null; document.getElementById('mcRepBar').style.display = 'none'; }
+async function mcSend(customText) {
+  const inp = document.getElementById('mcIn');
+  const text = customText !== undefined ? customText : inp.value.trim();
+  if (!text) return;
+  if (customText === undefined) inp.value = '';
+  const body = { bot: mcCurBot(), text, replyTo: mcReply };
+  mcCancelReply();
+  try {
+    await fetch('/api/chat/send', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify(body) });
+    mcLoad(true);
+  } catch {}
+}
+function mcLike() { mcSend('👍'); }
+async function mcUpload(el) {
+  const f = el.files && el.files[0]; if (!f) return;
+  el.value = '';
+  const bar = document.getElementById('mcRepBar');
+  document.getElementById('mcRepTxt').textContent = 'Uploading ' + f.name + '...';
+  bar.style.display = 'flex';
+  try {
+    const r = await fetch('/api/chat/upload?bot=' + mcCurBot() + '&name=' + encodeURIComponent(f.name), { method:'POST', headers:{'x-pin':PIN}, body: f });
+    const d = await r.json();
+    if (!d.ok) alert(d.error || 'Upload failed');
+    else mcLoad(true);
+  } catch (e) { alert('Upload error'); }
+  bar.style.display = 'none';
+}
+async function mcClear() {
+  const dp = prompt('Enter Delete Password to clear all chat:');
+  if (dp === null) return;
+  const r = await fetch('/api/chat/clear', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: mcCurBot(), del_pass: dp }) });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'Wrong password!');
+  else mcLoad(true);
+}
+function toggleFp() {
+  const b = document.getElementById('fpBox');
+  b.style.display = b.style.display === 'block' ? 'none' : 'block';
+}
+async function doResetPin() {
+  const ans = document.getElementById('fpAns').value.trim();
+  const np = document.getElementById('fpNew').value.trim();
+  const r = await fetch('/api/reset-pin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ answer: ans, new_pin: np }) });
+  const d = await r.json();
+  if (!d.ok) return alert(d.error || 'Failed');
+  alert('Password updated! Login with your new password.');
+  document.getElementById('fpBox').style.display = 'none';
+  document.getElementById('pinIn').value = np;
+}
+setInterval(() => { if (document.getElementById('mcMsgs') && PIN) mcLoad(false); }, 4000);
+setTimeout(() => { if (PIN) mcLoad(true); }, 800);
 </script>
 </body>
 </html>
