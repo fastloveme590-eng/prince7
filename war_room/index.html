@@ -45,7 +45,11 @@
   .mc-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(90deg,#181f30,#121826);border-bottom:1px solid #263044}
   .mc-head b{font-size:14px;color:#fff}.mc-head small{color:#60a5fa;font-size:11px;margin-left:6px}
   .mc-del{background:#7f1d1d;color:#fecaca;border:0;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer}
-  .mc-msgs{height:360px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#090d14}
+  .mc-msgs{height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:8px;background:#090d14;scroll-behavior:auto}
+  .mc-box.mc-full{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;border:0;display:flex;flex-direction:column;width:100vw;height:100dvh}
+  .mc-box.mc-full .mc-msgs{flex:1;height:auto!important;max-height:none!important}
+  .mc-fullbtn{background:#1e3a8a;color:#dbeafe;border:0;border-radius:8px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;margin-right:6px}
+  .mc-hbtns{display:flex;align-items:center;gap:4px;flex-shrink:0}
   .mc-row{display:flex;flex-direction:column;max-width:82%}
   .mc-row.user{align-self:flex-end;align-items:flex-end}
   .mc-row.bot{align-self:flex-start;align-items:flex-start}
@@ -66,6 +70,42 @@
   .fp-wrap{margin-top:10px;text-align:center}.fp-link{background:none;border:0;color:#60a5fa;font-size:12px;cursor:pointer;text-decoration:underline}
   .fp-box{display:none;margin-top:10px;padding:12px;background:#111827;border:1px solid #334155;border-radius:10px;text-align:left}
   .fp-box input{width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border-radius:8px;border:1px solid #334155;background:#090d14;color:#fff}
+
+  .wr-av{width:22px;height:22px;border-radius:50%;background:#1e3a5f;color:#e0f2fe;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;vertical-align:middle}
+  .wr-av.adm{background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff}
+  .wr-av img,.wr-seen-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .wr-seen-av{width:15px;height:15px;border-radius:50%;overflow:hidden;background:#334155;color:#fff;font-size:7px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.22);vertical-align:middle;margin-left:4px}
+  .wr-wholine{display:flex;align-items:center;gap:6px;margin:0 2px 4px;font-size:11px;color:#93c5fd;font-weight:600}
+  .mc-row.admin .wr-wholine{justify-content:flex-end;color:#cbd5e1}
+  #wrCallOv{position:fixed;inset:0;background:radial-gradient(circle at top,#1e3a8a 0%,#070a12 70%);z-index:10200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+  .wr-cring{width:92px;height:92px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:36px}
+  .wr-m-inp{display:flex;align-items:center;gap:6px;padding:8px 8px;background:#121826;border-top:1px solid rgba(148,163,184,.14)}
+  .wr-m-ic{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#ec4899;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
+  .wr-m-ic.plus{background:#ec4899;color:#fff;width:28px;height:28px;font-weight:700}
+  .wr-m-pill{flex:1;min-width:0;display:flex;align-items:center;background:#000;border:1px solid rgba(148,163,184,.22);border-radius:99px;padding:0 6px 0 12px;height:36px}
+  .wr-m-pill input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font-size:14px;outline:none}
+  .wr-m-inp.tmode .wr-exp{display:none}
+  .wr-col{display:none}
+  .wr-m-inp.tmode .wr-col{display:flex}
+
+  #wrEmGrid{display:none;flex-shrink:0;grid-template-columns:repeat(8,1fr);gap:4px;padding:8px 10px;max-height:180px;overflow-y:auto;background:#121826;border-top:1px solid rgba(148,163,184,.14)}
+  #wrEmGrid button{font-size:21px;background:transparent;border:0;padding:3px 0;cursor:pointer}
+  #wrReqBox{display:none;padding:8px 10px;background:#13162a;border-bottom:1px solid #312e81;max-height:180px;overflow-y:auto;font-size:12px}
+  .wr-req-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;background:#0b1120;border:1px solid #334155;border-radius:10px;margin-top:6px}
+  #wrScreenOv{position:fixed;inset:0;background:#000;z-index:10150;display:none;flex-direction:column}
+  #wrScreenWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+  #wrRemoteScreen{max-width:100%;max-height:100%;background:#000}
+  #wrLaserDot{position:absolute;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#ff2d55 0%,rgba(255,45,85,.25) 60%,transparent 75%);box-shadow:0 0 18px #ff2d55;pointer-events:none;transform:translate(-50%,-50%);display:none}
+
+.vp-pill{display:flex;align-items:center;gap:8px;min-width:170px;max-width:240px;padding:6px 10px;border-radius:18px;background:rgba(255,255,255,.12);margin-top:2px}
+.vp-btn{width:30px;height:30px;border-radius:50%;border:0;background:#fff;color:#0f172a;font-size:12px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none;padding:0;line-height:1}
+.vp-bars{flex:1;display:flex;align-items:center;gap:2px;height:22px}
+.vp-bars i{display:block;flex:1;border-radius:2px;background:rgba(255,255,255,.35);transition:background .12s}
+.vp-bars i.on{background:#fff}
+.vp-dur{font-size:11px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.9);min-width:30px;text-align:right}
+.vp-spd{border:0;border-radius:9px;background:rgba(255,255,255,.18);color:#fff;font-size:10px;font-weight:700;padding:2px 5px;cursor:pointer}
+.rec-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ef4444;animation:wrRecP 1s infinite}
+@keyframes wrRecP{0%,100%{opacity:1}50%{opacity:.35}}
 </style>
 </head>
 <body>
@@ -146,11 +186,30 @@ async function doLogin(){
     timer = setInterval(refresh, 5000);
   } catch (e) { $('lErr').textContent = 'Wrong PIN'; }
 }
-function setBot(b){
+let _siyamUnlocked = false;
+async function ensureSiyamUnlocked(){
+  if (_siyamUnlocked) return true;
+  const p = prompt('Enter Siyam7 Password:');
+  if (!p) return false;
+  try {
+    const r = await fetch('/api/siyam-unlock', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ pass: p }) });
+    const d = await r.json();
+    if (d.ok) { _siyamUnlocked = true; toast('Siyam7 Unlocked!'); return true; }
+    toast(d.error || 'Wrong Siyam7 password!');
+    return false;
+  } catch { toast('Network error'); return false; }
+}
+async function setBot(b){
+  if (b === 'siyam' && !(await ensureSiyamUnlocked())) return;
   BOT = b;
   $('tPrince').classList.toggle('active', b==='prince');
   $('tSiyam').classList.toggle('active', b==='siyam');
   refresh();
+  if (typeof wrOpenRoom === 'function' && typeof wrCat !== 'undefined' && wrCat === 'main') {
+    wrOpenRoom('main_' + b);
+  } else if (typeof wrLoadRooms === 'function') {
+    wrLoadRooms();
+  }
 }
 async function botAct(act){
   const lbl = act.replace('bot_','').toUpperCase();
@@ -240,111 +299,758 @@ async function refresh(){
 if (PIN) { $('pinIn').value = PIN; doLogin(); }
 </script>
 
-<div class="mc-box">
-  <div class="mc-head">
-    <div><b id="mcTitle">Prince7 Control Chat</b><small>Messenger Mode</small></div>
-    <button class="mc-del" onclick="mcClear()">Delete All Chat</button>
+<style>
+  .wr-chat{margin-top:16px;background:#0d111a;border:1px solid #263044;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.4);display:flex;flex-direction:column}
+  .wr-chat.mc-full{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;border:0;width:100vw;height:100dvh}
+  .wr-chat.mc-full .mc-msgs{flex:1;height:auto!important;max-height:none!important}
+  .wr-chead{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:linear-gradient(90deg,#181f30,#121826);border-bottom:1px solid #263044;gap:6px;flex-wrap:wrap}
+  .wr-chead b{font-size:14px;color:#fff}.wr-chead small{color:#4ade80;font-size:11px;display:block}
+  .wr-hbtns{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  .wr-btn{background:#1e293b;color:#e2e8f0;border:0;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .wr-btn.blue{background:#1d4ed8;color:#fff}.wr-btn.green{background:#166534;color:#dcfce7}.wr-btn.red{background:#7f1d1d;color:#fecaca}.wr-btn.amber{background:#92400e;color:#fef3c7}
+  .wr-tabs{display:flex;gap:4px;padding:6px 8px;background:#0f172a;border-bottom:1px solid #263044;overflow-x:auto}
+  .wr-tab{background:#1e293b;color:#cbd5e1;border:0;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .wr-tab.on{background:#2563eb;color:#fff}
+  .wr-rooms{display:flex;gap:6px;padding:7px 8px;background:#0b1120;border-bottom:1px solid #263044;overflow-x:auto;align-items:center}
+  .wr-rchip{background:#111827;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:5px 10px;font-size:11px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px}
+  .wr-rchip.on{border-color:#3b82f6;background:#1e3a8a;color:#fff}
+  .wr-badge{background:#ef4444;color:#fff;border-radius:999px;padding:1px 5px;font-size:9px;font-weight:800}
+  .wr-bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;padding:6px 10px;background:#101726;border-bottom:1px solid #263044;font-size:11px}
+  .wr-pin{display:none;background:#172033;border-bottom:1px solid #263044;padding:5px 12px;font-size:11px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wr-typing{height:16px;padding:0 12px;font-size:11px;color:#60a5fa;background:#090d14}
+  .wr-qr{display:flex;gap:4px;padding:5px 8px;background:#0d1424;border-top:1px solid #1e293b;overflow-x:auto}
+  .wr-qr button{background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:999px;padding:3px 9px;font-size:10px;cursor:pointer;white-space:nowrap}
+  .wr-rchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+  .wr-rchip-em{background:#1e293b;border:1px solid #334155;border-radius:999px;padding:2px 7px;font-size:11px;color:#e2e8f0;cursor:pointer}
+  .mc-row{user-select:none;-webkit-user-select:none;transition:transform .12s ease}
+  .mc-row.admin{align-self:flex-end;align-items:flex-end}
+  .mc-row.admin .mc-bub{background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff;border-bottom-right-radius:4px}
+  .mc-row.guestin{align-self:flex-start;align-items:flex-start}
+  .mc-row.guestin .mc-bub{background:#1e293b;color:#f1f5f9;border-bottom-left-radius:4px;border:1px solid #334155}
+  .mc-ic.rec{background:#dc2626!important}
+  .wr-sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10060;align-items:flex-end;justify-content:center}
+  .wr-scard{background:#111827;border-top:1px solid #334155;border-radius:18px 18px 0 0;padding:14px;width:100%;max-width:480px;max-height:72vh;overflow-y:auto}
+  .wr-egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:10px}
+  .wr-egrid button{background:#1e293b;border:0;border-radius:10px;font-size:21px;padding:6px 0;cursor:pointer}
+  .wr-sacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .wr-sacts button{flex:1;background:#1e293b;color:#e2e8f0;border:0;border-radius:10px;padding:10px;font-size:12px;font-weight:700;cursor:pointer}
+  .wr-rlist div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e293b;font-size:13px}
+</style>
+
+<div id="wrActSheet" class="wr-sheet" onclick="if(event.target===this)wrCloseSheets()">
+  <div class="wr-scard">
+    <div id="wrEGrid" class="wr-egrid"></div>
+    <div style="display:flex;gap:6px">
+      <input id="wrCustEm" type="text" maxlength="6" placeholder="Any custom emoji..." style="flex:1;background:#090d14;border:1px solid #334155;border-radius:10px;color:#fff;padding:8px 10px;font-size:15px">
+      <button onclick="wrDoCustomReact()" style="background:#2563eb;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:700">React</button>
+    </div>
+    <div class="wr-sacts">
+      <button onclick="wrSheetReply()">↩ Reply</button>
+      <button id="wrSheetPinBtn" onclick="wrSheetPin()">📌 Pin</button>
+      <button onclick="wrSheetDel()" style="background:#7f1d1d;color:#fecaca">🗑 Unsend</button>
+    </div>
   </div>
+</div>
+
+<div id="wrWhoSheet" class="wr-sheet" onclick="if(event.target===this)wrCloseSheets()">
+  <div class="wr-scard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b style="font-size:15px">Reactions</b>
+      <button onclick="wrCloseSheets()" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:4px 10px">✕</button>
+    </div>
+    <div id="wrWhoList" class="wr-rlist"></div>
+  </div>
+</div>
+
+<div id="wrChatBox" class="wr-chat">
+  <div class="wr-chead">
+    <div><b id="mcTitle">Prince7 Main</b><small id="wrOnline">Live WebSocket</small></div>
+    <div class="wr-hbtns">
+      <input id="wrAdmAvFile" type="file" accept="image/*" style="display:none" onchange="wrUploadAdminAvatar(this)">
+      <button id="wrAvBtn" class="wr-btn" style="display:none" title="Upload My Profile Pic" onclick="document.getElementById('wrAdmAvFile').click()">🧑 Pic</button>
+      <button id="wrCallBtn" class="wr-btn green" style="display:none" onclick="wrStartCall()">📞 Call</button>
+      <button id="wrGhostBtn" class="wr-btn" onclick="wrToggleGhost()">Ghost: OFF</button>
+      <button class="wr-btn" onclick="wrExportPdf()">PDF</button>
+      <button id="mcFullBtn" class="wr-btn blue" onclick="mcToggleFull()">⛶ Full</button>
+      <button class="wr-btn red" onclick="mcClear()">Clear</button>
+    </div>
+  </div>
+  <div class="wr-tabs">
+    <button id="wt_main" class="wr-tab on" onclick="wrSetCat('main')">Main Bot</button>
+    <button id="wt_guest" class="wr-tab" onclick="wrSetCat('guest')">Guests <span id="wc_guest"></span></button>
+    <button id="wt_support" class="wr-tab" onclick="wrSetCat('support')">Support Rooms <span id="wc_support"></span></button>
+    <button id="wrReqBtn" class="wr-tab" style="display:none;background:#831843;color:#fce7f3;margin-left:auto" onclick="wrToggleReqBox()">Requests <span id="wc_req"></span></button><button class="wr-tab" style="background:#166534;color:#dcfce7" onclick="wrNewSupport()">+ New Room</button>
+  </div>
+  <div id="wrReqBox"></div><div id="wrRoomsBar" class="wr-rooms"></div>
+  <div id="wrCtrlBar" class="wr-bar"></div>
+  <div id="wrPinBar" class="wr-pin"></div>
   <div id="mcMsgs" class="mc-msgs"></div>
+  <div id="wrTyping" class="wr-typing"></div>
   <div id="mcRepBar" class="mc-repbar"><span id="mcRepTxt"></span><button class="mc-ic" style="width:24px;height:24px;font-size:12px" onclick="mcCancelReply()">✕</button></div>
-  <div class="mc-inp">
+  <div class="wr-qr">
+    <button onclick="wrQuick('Assalamu Alaikum! How can I help you?')">/hi</button>
+    <button onclick="wrQuick('Wait a moment, checking...')">/wait</button>
+    <button onclick="wrQuick('Okay, noted!')">/ok</button>
+    <button onclick="wrQuick('Done! Please check now.')">/done</button>
+  </div>
+  <div id="wrEmGrid"></div>
+  <div id="wrRecBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#1e293b;border-radius:16px;margin:4px 6px"><span style="display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;font-weight:700"><span class="rec-dot"></span><span id="wrRecTimer">0:00</span></span><div style="display:flex;gap:8px"><button class="wr-btn" onclick="wrStopRec(false)">Cancel</button><button class="wr-btn green" onclick="wrStopRec(true)">Send</button></div></div>
+  <div id="wrMInp" class="wr-m-inp">
+    <input id="mcCam" type="file" accept="image/*" capture="environment" style="display:none" onchange="mcUpload(this)">
     <input id="mcFile" type="file" accept="image/*,video/*,audio/*" style="display:none" onchange="mcUpload(this)">
-    <button class="mc-ic" title="Photo/Video/Audio" onclick="document.getElementById('mcFile').click()">📎</button>
-    <input id="mcIn" type="text" placeholder="!ds 2,5 | !mute 2 | !join 1 GC | !set 5" onkeydown="if(event.key==='Enter')mcSend()">
-    <button class="mc-send" onclick="mcSend()">Send</button>
-    <button class="mc-ic" title="Like" onclick="mcLike()">👍</button>
+    <input id="wrAudCap" type="file" accept="audio/*" capture style="display:none" onchange="mcUpload(this)">
+    <button class="wr-m-ic wr-exp" title="Album" onclick="document.getElementById('mcFile').click()">🖼️</button>
+    <button id="wrMicBtn" class="wr-m-ic wr-exp" title="Voice" onclick="wrToggleRec()">🎤</button>
+    <button class="wr-m-ic wr-col" title="More" onclick="document.getElementById('wrMInp').classList.remove('tmode')">›</button>
+    <div class="wr-m-pill">
+      <input id="mcIn" type="text" placeholder="Message" oninput="wrOnMcInp()" onkeydown="if(event.key==='Enter')mcSend()">
+      <button class="wr-m-ic" style="font-size:17px" title="Emoji" onclick="wrToggleEmGrid()">😊</button>
+    </div>
+    <button class="wr-m-ic wr-exp" title="Like" onclick="mcSend('👍')">👍</button>
+    <button class="wr-m-ic wr-col" title="Send" onclick="mcSend()">➤</button>
   </div>
 </div>
 
 <script>
-let mcReply = null, mcLastBot = '';
-function mcCurBot() { return (typeof curBot !== 'undefined' && curBot === 'siyam') ? 'siyam' : 'prince'; }
-function mcEsc(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-async function mcLoad(scroll) {
-  if (!PIN) return;
-  const bk = mcCurBot();
-  const t = document.getElementById('mcTitle');
-  if (t) t.textContent = (bk === 'siyam' ? 'Siyam7' : 'Prince7') + ' Control Chat';
+const WR_EMOJIS = ['❤️','😂','😮','😢','😡','👍','👎','🔥','🥰','😘','😍','🤣','😭','🙏','👏','💯','✨','🎉','😎','🥺','🤝','🖤','💔','⭐'];
+
+function vpMakeHtml(url, uid){
+  const heights = [38,62,88,52,75,44,96,68,50,82,36,70,92,56,42,78,60,48];
+  const bars = heights.map((h,i)=>`<i style="height:${h}%" data-i="${i}"></i>`).join('');
+  return `<div class="vp-pill" id="vp_${uid}"><button class="vp-btn" onclick="event.stopPropagation();vpToggle('${uid}','${url}')">▶</button><div class="vp-bars" onclick="event.stopPropagation();vpSeek(event,'${uid}')">${bars}</div><span class="vp-dur" id="vpd_${uid}">0:00</span><button class="vp-spd" id="vps_${uid}" onclick="event.stopPropagation();vpSpeed('${uid}')">1x</button><audio id="vpa_${uid}" src="${url}" preload="metadata" style="display:none" onloadedmetadata="vpMeta('${uid}')" ontimeupdate="vpProg('${uid}')" onended="vpEnd('${uid}')"></audio></div>`;
+}
+function vpFmt(s){ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function vpMeta(uid){ const a=document.getElementById('vpa_'+uid), d=document.getElementById('vpd_'+uid); if(a&&d&&isFinite(a.duration)) d.textContent=vpFmt(a.duration); }
+function vpToggle(uid){
+  const a=document.getElementById('vpa_'+uid), btn=document.querySelector('#vp_'+uid+' .vp-btn');
+  if(!a||!btn) return;
+  document.querySelectorAll('audio[id^="vpa_"]').forEach(o=>{ if(o!==a && !o.paused){ o.pause(); const ob=document.querySelector('#vp_'+o.id.slice(4)+' .vp-btn'); if(ob) ob.textContent='▶'; } });
+  if(a.paused){ a.play().catch(()=>{}); btn.textContent='❚❚'; } else { a.pause(); btn.textContent='▶'; }
+}
+function vpProg(uid){
+  const a=document.getElementById('vpa_'+uid), d=document.getElementById('vpd_'+uid);
+  if(!a||!isFinite(a.duration)||!a.duration) return;
+  const pct = a.currentTime / a.duration;
+  document.querySelectorAll('#vp_'+uid+' .vp-bars i').forEach((el,i,arr)=>el.classList.toggle('on', i/arr.length <= pct));
+  if(d) d.textContent = vpFmt(a.currentTime);
+}
+function vpSeek(ev,uid){
+  const a=document.getElementById('vpa_'+uid); if(!a||!isFinite(a.duration)) return;
+  const r=ev.currentTarget.getBoundingClientRect();
+  a.currentTime = Math.max(0,Math.min(1,(ev.clientX-r.left)/(r.width||1))) * a.duration;
+}
+function vpSpeed(uid){
+  const a=document.getElementById('vpa_'+uid), b=document.getElementById('vps_'+uid); if(!a||!b) return;
+  const next = a.playbackRate===1 ? 1.5 : (a.playbackRate===1.5 ? 2 : 1);
+  a.playbackRate = next; b.textContent = next+'x';
+}
+function vpEnd(uid){
+  const btn=document.querySelector('#vp_'+uid+' .vp-btn'); if(btn) btn.textContent='▶';
+  document.querySelectorAll('#vp_'+uid+' .vp-bars i').forEach(el=>el.classList.remove('on'));
+  vpMeta(uid);
+}
+function wrPickAudioMime(){
+  if(typeof MediaRecorder==='undefined'||!MediaRecorder.isTypeSupported) return {mime:'',ext:'webm'};
+  for(const [m,e] of [['audio/webm;codecs=opus','webm'],['audio/webm','webm'],['audio/mp4','m4a'],['audio/ogg;codecs=opus','ogg']]){
+    if(MediaRecorder.isTypeSupported(m)) return {mime:m,ext:e};
+  }
+  return {mime:'',ext:'webm'};
+}
+const WR_DT_KEY = 'wr_admin_dt_em';
+let wrDblEm = localStorage.getItem(WR_DT_KEY) || '❤️';
+let wrAdminAvatar = '', wrCurRoom = null;
+let wrCat = 'main', wrRoomId = 'main_prince', wrRooms = [], wrPub = {}, wrMeta = {}, wrMsgs = [];
+let mcReply = null, wrGhost = false, wrWs = null, wrActMsg = null, wrTypingT = null, wrLastTyp = 0, wrRec = null, wrRecChunks = [], wrAudio = null;
+
+document.getElementById('wrEGrid').innerHTML = WR_EMOJIS.map(e => `<button onclick="wrDoReact('${e}')">${e}</button>`).join('');
+
+function mcCurBot(){ return (typeof BOT !== 'undefined' && BOT === 'siyam') ? 'siyam' : 'prince'; }
+function mcEsc(t){ return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function wrCloseSheets(){ document.getElementById('wrActSheet').style.display='none'; document.getElementById('wrWhoSheet').style.display='none'; }
+function wrSound(kind){
   try {
-    const r = await fetch('/api/chat/list?bot=' + bk, { headers: { 'x-pin': PIN } });
-    const d = await r.json();
-    if (!d.ok) return;
-    const box = document.getElementById('mcMsgs');
-    const atBot = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    box.innerHTML = (d.messages || []).map(m => {
-      const time = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-      const rq = m.replyTo ? `<div class="mc-rep-quote">↩ ${mcEsc(m.replyTo.text || (m.replyTo.media && m.replyTo.media.name) || 'Media')}</div>` : '';
-      let med = '';
-      if (m.media) {
-        if (m.media.kind === 'image') med = `<div class="mc-media"><img src="${m.media.url}" loading="lazy"></div>`;
-        else if (m.media.kind === 'video') med = `<div class="mc-media"><video src="${m.media.url}" controls playsinline preload="metadata"></video></div>`;
-        else med = `<div class="mc-media"><audio src="${m.media.url}" controls></audio></div>`;
-      }
-      const txt = m.text ? `<div>${mcEsc(m.text)}</div>` : '';
-      const payload = encodeURIComponent(JSON.stringify({ id: m.id, text: m.text || '', media: m.media || null }));
-      return `<div class="mc-row ${m.role}"><div class="mc-bub">${rq}${txt}${med}</div><div class="mc-meta"><span>${time}</span><button onclick="mcSetReply('${payload}')">↩ Reply</button></div></div>`;
-    }).join('');
-    if (scroll || atBot || mcLastBot !== bk) { box.scrollTop = box.scrollHeight; mcLastBot = bk; }
+    if (!wrAudio) wrAudio = new (window.AudioContext || window.webkitAudioContext)();
+    if (wrAudio.state === 'suspended') wrAudio.resume();
+    const now = wrAudio.currentTime;
+    const notes = kind === 'admin' ? [[440,0,0.14],[659.25,0.07,0.22]]
+                : kind === 'reply' ? [[523.25,0,0.08],[659.25,0.06,0.09],[783.99,0.12,0.16]]
+                : [[587.33,0,0.14],[880,0.08,0.22]];
+    notes.forEach(([f, d, dur]) => {
+      const o = wrAudio.createOscillator(), g = wrAudio.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, now + d);
+      g.gain.setValueAtTime(0.001, now + d);
+      g.gain.exponentialRampToValueAtTime(0.07, now + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + d + dur);
+      o.connect(g); g.connect(wrAudio.destination); o.start(now + d); o.stop(now + d + dur + 0.02);
+    });
   } catch {}
 }
-function mcSetReply(enc) {
-  mcReply = JSON.parse(decodeURIComponent(enc));
-  document.getElementById('mcRepTxt').textContent = 'Replying: ' + (mcReply.text || (mcReply.media && mcReply.media.name) || 'Media');
-  document.getElementById('mcRepBar').style.display = 'flex';
-  document.getElementById('mcIn').focus();
+function mcToggleFull(){
+  const b = document.getElementById('wrChatBox'), t = document.getElementById('mcFullBtn');
+  const on = b.classList.toggle('mc-full');
+  document.body.style.overflow = on ? 'hidden' : '';
+  t.textContent = on ? '✕ Exit' : '⛶ Full';
+  const m = document.getElementById('mcMsgs'); if (m) m.scrollTop = m.scrollHeight;
 }
-function mcCancelReply() { mcReply = null; document.getElementById('mcRepBar').style.display = 'none'; }
-async function mcSend(customText) {
+function wrToggleGhost(){
+  wrGhost = !wrGhost;
+  const btn = document.getElementById('wrGhostBtn');
+  btn.textContent = 'Ghost: ' + (wrGhost ? 'ON' : 'OFF');
+  btn.classList.toggle('amber', wrGhost);
+  if (wrWs && wrWs.readyState === 1) wrWs.send(JSON.stringify({ type:'ghost', ghost: wrGhost }));
+  toast(wrGhost ? 'Ghost Mode ON (no Seen sent)' : 'Ghost Mode OFF');
+}
+function wrSetCat(cat){
+  wrCat = cat;
+  ['main','guest','support'].forEach(c => document.getElementById('wt_' + c).classList.toggle('on', c === cat));
+  if (cat === 'main') wrOpenRoom('main_' + mcCurBot());
+  else {
+    const first = wrRooms.find(r => r.type === cat && (cat === 'support' || r.botKey === mcCurBot()));
+    if (first) wrOpenRoom(first.id);
+    wrRenderRooms();
+  }
+}
+async function wrLoadRooms(){
+  if (!PIN) return;
+  try {
+    const r = await fetch('/api/rooms/list', { headers:{'x-pin':PIN} });
+    const d = await r.json();
+    if (!d.ok) return;
+    wrRooms = d.rooms || [];
+    wrPub = d.publicLinks || {};
+    wrMeta = d.meta || {}; if(!wrAdminAvatar){ fetch('/api/admin/profile',{headers:{'x-pin':PIN}}).then(x=>x.json()).then(p=>{ if(p.ok&&p.profile&&p.profile.avatar){ wrAdminAvatar=p.profile.avatar; wrRenderMsgs(false); } }).catch(()=>{}); }
+    const gu = wrRooms.filter(r => r.type === 'guest' && r.botKey === mcCurBot()).reduce((s, r) => s + (r.unread || 0), 0);
+    const su = wrRooms.filter(r => r.type === 'support').reduce((s, r) => s + (r.unread || 0), 0);
+    document.getElementById('wc_guest').innerHTML = gu ? `<span class="wr-badge">${gu}</span>` : '';
+    document.getElementById('wc_support').innerHTML = su ? `<span class="wr-badge">${su}</span>` : '';
+    wrRenderRooms();
+    wrRenderCtrl();
+  } catch {}
+}
+function wrRenderRooms(){
+  const bar = document.getElementById('wrRoomsBar');
+  const bk = mcCurBot();
+  const filtered = wrRooms.filter(r => {
+    if (r.type !== wrCat) return false;
+    if (wrCat === 'main') return true;
+    if (wrCat === 'guest') return r.botKey === bk;
+    return true;
+  });
+  if (!filtered.length) {
+    bar.innerHTML = `<span style="font-size:11px;color:#64748b;padding:2px 6px">No ${wrCat} rooms yet.</span>`;
+    return;
+  }
+  bar.innerHTML = filtered.map(r => {
+    const badge = r.unread ? `<span class="wr-badge">${r.unread}</span>` : '';
+    const isLockedSiyam = (r.id === 'main_siyam' && !_siyamUnlocked);
+    const dot = (r.open === false || isLockedSiyam) ? '🔒' : (r.online ? '🟢' : '⚪');
+    const lbl = r.type === 'main' ? r.name : `${r.name}${r.email ? ' (' + r.email.split('@')[0] + ')' : ''}`;
+    return `<button class="wr-rchip ${r.id === wrRoomId ? 'on' : ''}" onclick="wrOpenRoom('${r.id}')">${dot} ${mcEsc(lbl)} ${badge}</button>`;
+  }).join('');
+}
+function wrRenderCtrl(){
+  const bar = document.getElementById('wrCtrlBar');
+  const r = wrRooms.find(x => x.id === wrRoomId);
+  if (!r || r.type === 'main') {
+    const bk = mcCurBot();
+    const cfg = wrPub[bk] || { enabled: false, token: '' };
+    const url = cfg.token ? (location.origin + '/guest/' + cfg.token) : '';
+    bar.innerHTML = `<div style="color:#94a3b8">${bk === 'siyam' ? 'Siyam7' : 'Prince7'} Public Link: <b style="color:${cfg.enabled ? '#4ade80' : '#f87171'}">${cfg.enabled ? 'ON' : 'OFF'}</b></div>
+      <div style="display:flex;gap:4px">
+        <button class="wr-btn ${cfg.enabled ? 'red' : 'green'}" onclick="wrPubToggle('${bk}', ${!cfg.enabled})">${cfg.enabled ? 'Turn OFF' : 'Turn ON'}</button>
+        <button class="wr-btn" onclick="wrCopy('${url}')">Copy Link</button>
+        <button class="wr-btn" onclick="wrPubRegen('${bk}')">New Link</button>
+      </div>`;
+  } else if (r.type === 'support') {
+    const url = location.origin + '/support/' + r.token;
+    bar.innerHTML = `<div style="color:#94a3b8">Support: <b style="color:${r.open ? '#4ade80' : '#f87171'}">${r.open ? 'OPEN' : 'CLOSED'}</b></div>
+      <div style="display:flex;gap:4px">
+        <button class="wr-btn ${r.open ? 'amber' : 'green'}" onclick="wrToggleRoom('${r.id}', ${!r.open})">${r.open ? 'Close Chat' : 'Reopen'}</button>
+        <button class="wr-btn" onclick="wrCopy('${url}')">Copy Link</button>
+        <button class="wr-btn red" onclick="wrDeleteRoom('${r.id}')">Delete</button>
+      </div>`;
+  } else {
+    bar.innerHTML = `<div style="color:#94a3b8">Guest: <b style="color:#fff">${mcEsc(r.name)}</b>${r.email ? ' • ' + mcEsc(r.email) : ''}</div>
+      <div style="display:flex;gap:4px">
+        <button class="wr-btn red" onclick="wrKickRoom('${r.id}')">Kick & Block</button>
+        <button class="wr-btn amber" onclick="wrToggleRoom('${r.id}', ${!r.open})">${r.open ? 'Close' : 'Reopen'}</button>
+        <button class="wr-btn" onclick="wrDeleteRoom('${r.id}')">Delete</button>
+      </div>`;
+  }
+}
+async function wrOpenRoom(rid){
+  if ((rid === 'main_siyam' || rid.startsWith('guest_siyam_')) && !(await ensureSiyamUnlocked())) return;
+  if (rid === 'main_siyam' && BOT !== 'siyam') {
+    BOT = 'siyam';
+    $('tPrince').classList.remove('active');
+    $('tSiyam').classList.add('active');
+    refresh();
+  } else if (rid === 'main_prince' && BOT !== 'prince') {
+    BOT = 'prince';
+    $('tPrince').classList.add('active');
+    $('tSiyam').classList.remove('active');
+    refresh();
+  }
+  wrRoomId = rid;
+  wrRenderRooms(); wrRenderCtrl();
+  const r = await fetch(`/api/rooms/messages?roomId=${encodeURIComponent(rid)}&ghost=${wrGhost ? 1 : 0}`, { headers:{'x-pin':PIN} });
+  const d = await r.json();
+  if (!d.ok) return;
+  const rm = d.room || { name: rid, type: 'main', botKey: mcCurBot() };
+  const cnt = (rm.type === 'main' && wrMeta[rm.botKey] && wrMeta[rm.botKey].ready) ? ` (${wrMeta[rm.botKey].loaded} cmds)` : '';
+  document.getElementById('mcTitle').textContent = (rm.name || rid) + cnt;
+  wrMsgs = d.messages || [];
+  wrCurRoom = rm;
+  if (d.adminAvatar) wrAdminAvatar = d.adminAvatar;
+  const isSiyamSup = (mcCurBot() === 'siyam' && rm.type === 'support');
+  document.getElementById('wrAvBtn').style.display = (mcCurBot() === 'siyam') ? 'inline-block' : 'none';
+  document.getElementById('wrReqBtn').style.display = (mcCurBot() === 'siyam') ? 'inline-flex' : 'none';
+  if (mcCurBot() === 'siyam') wrLoadReqs();
+  document.getElementById('wrCallBtn').style.display = isSiyamSup ? 'inline-block' : 'none';
+  wrRenderMsgs(true);
+  wrUpdateOnline(d.online || []);
+  if (wrWs && wrWs.readyState === 1) wrWs.send(JSON.stringify({ type:'switch', roomId: wrRoomId, ghost: wrGhost }));
+  wrLoadRooms();
+}
+let wrWsTimer = null, wrWsPing = null;
+function wrSchedWs(ms=1000){
+  if (!PIN) return;
+  clearTimeout(wrWsTimer);
+  wrWsTimer = setTimeout(wrConnectWs, ms);
+}
+function wrConnectWs(){
+  if (!PIN) return;
+  clearTimeout(wrWsTimer);
+  clearInterval(wrWsPing);
+  if (wrWs && wrWs.readyState === 0) return;
+  if (wrWs) {
+    try { wrWs.onopen = null; wrWs.onmessage = null; wrWs.onerror = null; wrWs.onclose = null; wrWs.close(); } catch {}
+    wrWs = null;
+  }
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  const sock = new WebSocket(`${proto}${location.host}/ws?role=admin&pin=${encodeURIComponent(PIN)}&roomId=${encodeURIComponent(wrRoomId)}&ghost=${wrGhost ? 1 : 0}`);
+  wrWs = sock;
+  sock.onopen = () => {
+    if (wrWs !== sock) return;
+    try { sock.send(JSON.stringify({ type:'switch', roomId: wrRoomId, ghost: wrGhost })); } catch {}
+    wrWsPing = setInterval(() => {
+      if (wrWs === sock && sock.readyState === 1) { try { sock.send(JSON.stringify({ type:'ping' })); } catch {} }
+    }, 15000);
+    wrSyncMsgsHttp();
+  };
+  sock.onmessage = (ev) => {
+    if (wrWs !== sock) return;
+    let e; try { e = JSON.parse(ev.data); } catch { return; }
+    if (e.type === 'pong') return;
+    if (e.type === 'requests_changed') { wrLoadReqs(); if (e.req) { wrSound('guest'); toast('New Live Chat Request from ' + e.req.name); } }
+    if (e.type === 'rooms_changed' || e.type === 'room_activity') {
+      if (e.type === 'room_activity' && e.msg && e.msg.role === 'user' && e.roomId !== wrRoomId) wrSound(e.msg.replyTo ? 'reply' : 'guest');
+      wrLoadRooms();
+    }
+    if (e.type === 'online' && e.roomId === wrRoomId) wrUpdateOnline(e.users || []);
+    if (e.type === 'typing' && e.roomId === wrRoomId) {
+      document.getElementById('wrTyping').textContent = (e.draft && mcCurBot() === 'siyam') ? `💬 ${e.name || 'Guest'}: "${e.draft}"` : ((e.name || 'Guest') + ' is typing...');
+      clearTimeout(wrTypingT);
+      wrTypingT = setTimeout(() => { document.getElementById('wrTyping').textContent = ''; }, 2400);
+    }
+    if (e.type === 'msg' && e.roomId === wrRoomId && e.msg) {
+      const tmpIdx = wrMsgs.findIndex(x => String(x.id).startsWith('tmp_') && x.text === e.msg.text && x.role === e.msg.role);
+      if (tmpIdx >= 0) { wrMsgs[tmpIdx] = e.msg; wrRenderMsgs(false); }
+      else if (!wrMsgs.some(x => x.id === e.msg.id)) {
+        wrMsgs.push(e.msg); wrRenderMsgs(true);
+        if (e.msg.role === 'user' && !wrRoomId.startsWith('main_')) wrSound(e.msg.replyTo ? 'reply' : 'guest');
+        if (!wrGhost && e.msg.role === 'user' && sock.readyState === 1) sock.send(JSON.stringify({ type:'seen' }));
+      }
+    }
+    if (e.type === 'edit' && e.roomId === wrRoomId) { const m = wrMsgs.find(x => x.id === e.msgID); if (m) { m.text = e.text; wrRenderMsgs(false); } }
+    if (e.type === 'del' && e.roomId === wrRoomId) { wrMsgs = wrMsgs.filter(x => x.id !== e.msgID); wrRenderMsgs(false); }
+    if (e.type === 'pin' && e.roomId === wrRoomId) { const m = wrMsgs.find(x => x.id === e.msgID); if (m) { m.pinned = e.pinned; wrRenderMsgs(false); } }
+    if (e.type === 'react' && e.roomId === wrRoomId) { const m = wrMsgs.find(x => x.id === e.msgID); if (m) { m.reactions = e.reactions; wrRenderMsgs(false); } }
+    if (e.type === 'seen' && e.roomId === wrRoomId && e.by === 'guest') { wrMsgs.forEach(m => { if (m.role === 'admin' || m.role === 'bot') m.seenByGuest = true; }); wrRenderMsgs(false); }
+    if (e.type === 'clear' && e.roomId === wrRoomId) { wrMsgs = []; wrRenderMsgs(true); }
+    if (e.type && e.type.startsWith('rtc_')) {
+      const isActiveCall = (e.roomId === wrRoomId) || (window._wrCallRoom && e.roomId === window._wrCallRoom);
+      if (isActiveCall || e.type === 'rtc_offer') wrHandleRtc(e);
+    }
+  };
+  sock.onerror = () => { try { sock.close(); } catch {} };
+  sock.onclose = () => {
+    if (wrWs === sock) { clearInterval(wrWsPing); wrWs = null; wrSchedWs(1000); }
+  };
+}
+async function wrSyncMsgsHttp(){
+  if (!PIN || !wrRoomId) return;
+  try {
+    const r = await fetch(`/api/rooms/messages?roomId=${encodeURIComponent(wrRoomId)}&ghost=${wrGhost ? 1 : 0}`, { headers:{'x-pin':PIN} });
+    const d = await r.json();
+    if (!d.ok) return;
+    const srv = d.messages || [];
+    const oldLast = wrMsgs.length ? wrMsgs[wrMsgs.length - 1].id : '';
+    const newLast = srv.length ? srv[srv.length - 1].id : '';
+    if (srv.length !== wrMsgs.length || oldLast !== newLast) {
+      wrMsgs = srv; wrRenderMsgs(true);
+    }
+    if (d.online) wrUpdateOnline(d.online);
+  } catch {}
+}
+setInterval(() => {
+  if (!PIN || !document.hasFocus()) return;
+  if (!wrWs || wrWs.readyState !== 1) { wrSyncMsgsHttp(); wrSchedWs(300); }
+}, 2500);
+['visibilitychange','focus','pageshow','online'].forEach(ev => {
+  window.addEventListener(ev, () => {
+    if (ev === 'visibilitychange' && document.hidden) return;
+    if (PIN && (!wrWs || wrWs.readyState !== 1)) wrConnectWs();
+    if (PIN) wrSyncMsgsHttp();
+  });
+});
+function wrUpdateOnline(users){
+  const el = document.getElementById('wrOnline');
+  if (wrRoomId.startsWith('main_')) {
+    el.textContent = users.length ? '● IBNA SIYAM SIR -' : '';
+    return;
+  }
+  const names = users.map(u => u.name).filter(Boolean);
+  el.textContent = users.length ? `● ${users.length} online` + (names.length <= 4 ? ` • ${names.join(', ')}` : '') : '';
+}
+function wrSummarizeReactions(rMap){
+  const g = {};
+  if (rMap && typeof rMap === 'object' && !Array.isArray(rMap)) {
+    Object.values(rMap).forEach(r => { if (r && typeof r === 'object' && r.emoji) g[r.emoji] = (g[r.emoji] || 0) + 1; });
+  }
+  return Object.entries(g);
+}
+function wrOpenWhoReacted(msgId){
+  const m = wrMsgs.find(x => x.id === msgId);
+  const rMap = (m && m.reactions && typeof m.reactions === 'object' && !Array.isArray(m.reactions)) ? m.reactions : {};
+  const list = Object.values(rMap).filter(r => r && typeof r === 'object' && r.emoji);
+  document.getElementById('wrWhoList').innerHTML = list.length
+    ? list.map(r => `<div><span><b>${mcEsc(r.name)}</b>${r.email ? `<br><small style="color:#64748b">${mcEsc(r.email)}</small>` : `<br><small style="color:#64748b">ID: ${mcEsc(r.id || '')}</small>`}</span><span style="font-size:18px">${mcEsc(r.emoji)}</span></div>`).join('')
+    : '<div style="color:#64748b">No reactions</div>';
+  document.getElementById('wrWhoSheet').style.display = 'flex';
+}
+function wrRenderMsgs(forceScroll){
+  const box = document.getElementById('mcMsgs');
+  const pinned = wrMsgs.filter(m => m.pinned);
+  const pb = document.getElementById('wrPinBar');
+  if (pinned.length) { pb.style.display = 'block'; pb.textContent = '📌 ' + (pinned[pinned.length-1].text || '[Media]'); }
+  else pb.style.display = 'none';
+
+  const anyPlaying = Array.from(box.querySelectorAll('video,audio')).some(el => !el.paused && !el.ended);
+  if (!forceScroll && anyPlaying) return;
+  const atBot = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+  const isMain = wrRoomId.startsWith('main_');
+
+  box.innerHTML = wrMsgs.filter(m => (m.text && m.text.trim()) || m.media || (Array.isArray(m.mediaList) && m.mediaList.length)).map(m => {
+    const cls = m.role === 'bot' ? 'bot' : (m.role === 'admin' ? 'admin' : (isMain ? 'user' : 'guestin'));
+    const isSiyamSup = (mcCurBot() === 'siyam' && !isMain);
+    const gAvMap = (wrCurRoom && wrCurRoom.guestAvatars) || {};
+    const mAvUrl = m.role === 'admin' ? wrAdminAvatar : (m.avatar || gAvMap[m.guestId] || (wrCurRoom && wrCurRoom.avatar) || '');
+    const mName = m.role === 'admin' ? 'IBNA SIYAM SIR -' : (m.sender || 'Guest');
+    const who = (isSiyamSup && m.role !== 'bot')
+      ? `<div class="wr-wholine">${wrAvHtml(mAvUrl, mName, m.role==='admin'?'adm':'')}<span>${mcEsc(mName)}${m.role==='user'&&m.email?' ('+mcEsc(m.email)+')':''}</span></div>`
+      : (m.role === 'user' && !isMain ? `<div style="font-size:10px;color:#93c5fd;margin:0 4px 2px;font-weight:600">👤 ${mcEsc(mName)}${m.email ? ' (' + mcEsc(m.email) + ')' : ''}</div>` : '');
+    const time = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    const guestAvForSeen = (wrCurRoom && wrCurRoom.avatar) || Object.values(gAvMap)[0] || '';
+    const seen = (m.role === 'admin' && m.seenByGuest)
+      ? (isSiyamSup ? `<span class="wr-seen-av">${guestAvForSeen ? `<img src="${mcEsc(guestAvForSeen)}">` : mcEsc(wrInitials((wrCurRoom&&wrCurRoom.name)||'G'))}</span>` : ' • Seen')
+      : '';
+    const rq = m.replyTo ? `<div class="mc-rep-quote">↩ ${mcEsc(m.replyTo.text || 'Media')}</div>` : '';
+    const items = (Array.isArray(m.mediaList) && m.mediaList.length) ? m.mediaList : (m.media ? [m.media] : []);
+    const med = items.map(it => {
+      if (it.kind === 'image') return `<div class="mc-media"><img src="${it.url}" loading="lazy"></div>`;
+      if (it.kind === 'video') return `<div class="mc-media"><video src="${it.url}" controls playsinline preload="metadata"></video></div>`;
+      return vpMakeHtml(it.url, (m.id+'_'+Math.abs(it.url.length)));
+    }).join('');
+    const rChips = wrSummarizeReactions(m.reactions).map(([e,c]) => `<span class="wr-rchip-em" onclick="event.stopPropagation();wrOpenWhoReacted('${m.id}')">${mcEsc(e)} ${c}</span>`).join('');
+    const pld = encodeURIComponent(JSON.stringify({ id: m.id, text: m.text || '', media: m.media || null }));
+    return `<div class="mc-row ${cls}" data-id="${m.id}" data-pinned="${m.pinned ? 1 : 0}" data-pld="${pld}">
+      ${who}
+      <div class="mc-bub">${m.pinned ? '📌 ' : ''}${rq}${m.text ? mcEsc(m.text) : ''}${med}</div>
+      ${rChips ? `<div class="wr-rchips">${rChips}</div>` : ''}
+      <div class="mc-meta"><span>${time}${seen}</span></div>
+    </div>`;
+  }).join('');
+  wrAttachGestures();
+  if (forceScroll || atBot) box.scrollTop = box.scrollHeight;
+}
+function wrOpenAct(row){
+  wrActMsg = { id: row.dataset.id, pld: row.dataset.pld, pinned: row.dataset.pinned === '1' };
+  document.getElementById('wrSheetPinBtn').textContent = wrActMsg.pinned ? 'Unpin' : '📌 Pin';
+  document.getElementById('wrActSheet').style.display = 'flex';
+}
+function wrAttachGestures(){
+  document.querySelectorAll('#mcMsgs .mc-row').forEach(row => {
+    let sx = 0, dx = 0, act = false, pressT = null, lastTap = 0;
+    const id = row.dataset.id;
+    row.addEventListener('touchstart', e => {
+      sx = e.touches[0].clientX; dx = 0; act = true;
+      pressT = setTimeout(() => { act = false; wrOpenAct(row); }, 420);
+    }, { passive:true });
+    row.addEventListener('touchmove', e => {
+      if (!act) return;
+      dx = e.touches[0].clientX - sx;
+      if (Math.abs(dx) > 10) clearTimeout(pressT);
+      if (dx > 8 && dx < 80) row.style.transform = `translateX(${dx}px)`;
+    }, { passive:true });
+    row.addEventListener('touchend', () => {
+      clearTimeout(pressT); act = false; row.style.transform = '';
+      if (dx > 48) { mcSetReply(row.dataset.pld); return; }
+      const now = Date.now();
+      if (Math.abs(dx) < 8 && now - lastTap < 280) { wrQuickReact(id, wrDblEm); lastTap = 0; }
+      else if (Math.abs(dx) < 8) lastTap = now;
+    });
+    row.addEventListener('contextmenu', e => { e.preventDefault(); wrOpenAct(row); });
+    row.addEventListener('dblclick', () => wrQuickReact(id, wrDblEm));
+  });
+}
+function wrSheetReply(){ if (wrActMsg) mcSetReply(wrActMsg.pld); wrCloseSheets(); }
+function wrSheetPin(){ if (wrActMsg) wrPinMsg(wrActMsg.id); wrCloseSheets(); }
+function wrSheetDel(){ if (wrActMsg) wrDelMsg(wrActMsg.id); wrCloseSheets(); }
+function wrDoReact(em){ if (wrActMsg) wrQuickReact(wrActMsg.id, em); wrCloseSheets(); }
+function wrDoCustomReact(){ const em = document.getElementById('wrCustEm').value.trim(); if (em && wrActMsg) { wrQuickReact(wrActMsg.id, em); document.getElementById('wrCustEm').value=''; } wrCloseSheets(); }
+function mcSetReply(enc){ mcReply = JSON.parse(decodeURIComponent(enc)); document.getElementById('mcRepTxt').textContent = 'Replying: ' + (mcReply.text || 'Media'); document.getElementById('mcRepBar').style.display = 'flex'; document.getElementById('mcIn').focus(); }
+function mcCancelReply(){ mcReply = null; document.getElementById('mcRepBar').style.display = 'none'; }
+async function wrQuickReact(msgID, emoji){ await fetch('/api/chat/react', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: wrRoomId, msgID, emoji }) }); }
+async function wrPinMsg(msgID){ await fetch('/api/chat/pin', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: wrRoomId, msgID }) }); }
+async function wrDelMsg(msgID){ if (!confirm('Unsend / delete this message?')) return; await fetch('/api/chat/delete', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: wrRoomId, msgID }) }); }
+function wrSendTyping(){ const n = Date.now(); if (wrWs && wrWs.readyState === 1 && !wrGhost && n - wrLastTyp > 1200) { wrLastTyp = n; wrWs.send(JSON.stringify({ type:'typing' })); } }
+function wrQuick(txt){ mcSend(txt); }
+async function mcSend(customText){
   const inp = document.getElementById('mcIn');
   const text = customText !== undefined ? customText : inp.value.trim();
   if (!text) return;
-  if (customText === undefined) inp.value = '';
-  const body = { bot: mcCurBot(), text, replyTo: mcReply };
-  mcCancelReply();
+  if (customText === undefined) { inp.value = ''; document.getElementById('wrMInp').classList.remove('tmode'); }
+  const rep = mcReply; mcCancelReply();
+  const bk = mcCurBot();
+  const tmpId = 'tmp_' + Date.now();
+  wrMsgs.push({ id: tmpId, roomId: wrRoomId, ts: Date.now(), role: wrRoomId.startsWith('main_') ? 'user' : 'admin', sender: wrRoomId.startsWith('main_') ? '' : 'IBNA SIYAM SIR -', text, replyTo: rep, reactions: {}, seenByGuest: false });
+  wrRenderMsgs(true);
+  wrSound(rep ? 'reply' : 'admin');
+  fetch('/api/chat/send', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: bk, roomId: wrRoomId, text, replyTo: rep }) })
+    .then(r=>r.json()).then(d=>{ if(d.ok && d.userMsg){ const i=wrMsgs.findIndex(x=>x.id===tmpId); if(i>=0) wrMsgs[i]=d.userMsg; wrRenderMsgs(false); } if(wrRoomId.startsWith('main_')){ setTimeout(wrSyncMsgsHttp, 1200); setTimeout(wrSyncMsgsHttp, 2800); setTimeout(wrSyncMsgsHttp, 4800); } }).catch(()=>{});
+}
+async function mcUpload(inp){
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  toast('Uploading ' + f.name + '...');
+  const r = await fetch(`/api/chat/upload?bot=${mcCurBot()}&roomId=${encodeURIComponent(wrRoomId)}&name=${encodeURIComponent(f.name || 'voice.webm')}`, { method:'POST', headers:{'x-pin':PIN}, body: f });
+  const d = await r.json(); toast(d.ok ? 'Sent!' : (d.error || 'Upload failed'));
+}
+let wrRecSend=false, wrRecSec=0, wrRecTI=null;
+function wrStopRec(send){ wrRecSend=send; if(wrRec && wrRec.state!=='inactive') wrRec.stop(); }
+async function wrToggleRec(){
+  if (wrRec && wrRec.state === 'recording') { wrStopRec(true); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
+    toast('Opening phone voice recorder (live mic needs HTTPS)');
+    document.getElementById('wrAudCap').click();
+    return;
+  }
   try {
-    await fetch('/api/chat/send', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify(body) });
-    mcLoad(true);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const fmt = wrPickAudioMime();
+    wrRecChunks = []; wrRecSend = false; wrRecSec = 0;
+    wrRec = fmt.mime ? new MediaRecorder(stream, { mimeType: fmt.mime }) : new MediaRecorder(stream);
+    wrRec.ondataavailable = e => { if (e.data.size > 0) wrRecChunks.push(e.data); };
+    wrRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(wrRecTI);
+      document.getElementById('wrRecBar').style.display='none';
+      document.getElementById('wrMInp').style.display='flex';
+      if (wrRecSend && wrRecChunks.length) {
+        const blob = new Blob(wrRecChunks, { type: fmt.mime || 'audio/webm' });
+        toast('Sending voice...');
+        const r = await fetch(`/api/chat/upload?bot=${mcCurBot()}&roomId=${encodeURIComponent(wrRoomId)}&name=voice.${fmt.ext}`, { method:'POST', headers:{'x-pin':PIN}, body: blob });
+        const d = await r.json().catch(()=>({ok:false}));
+        toast(d.ok ? 'Voice sent!' : (d.error || 'Voice upload failed'));
+      }
+      wrRec = null;
+    };
+    wrRec.start();
+    document.getElementById('wrMInp').style.display='none';
+    document.getElementById('wrRecBar').style.display='flex';
+    document.getElementById('wrRecTimer').textContent='0:00';
+    wrRecTI = setInterval(()=>{ wrRecSec++; document.getElementById('wrRecTimer').textContent=`${Math.floor(wrRecSec/60)}:${String(wrRecSec%60).padStart(2,'0')}`; },1000);
+  } catch { document.getElementById('wrAudCap').click(); }
+}
+async function mcClear(){
+  const dp = prompt('Delete password for this room:'); if (!dp) return;
+  const r = await fetch('/api/chat/clear', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: mcCurBot(), roomId: wrRoomId, del_pass: dp }) });
+  const d = await r.json(); toast(d.ok ? 'Chat cleared!' : (d.error || 'Wrong password'));
+}
+async function wrPubToggle(bk, en){
+  const r = await fetch('/api/public/toggle', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: bk, enabled: en }) });
+  const d = await r.json(); if (d.ok) { toast(en ? 'Public Link ON!' : 'Public Link OFF!'); wrLoadRooms(); }
+}
+async function wrPubRegen(bk){
+  if (!confirm('Generate new public link? Old link will stop working.')) return;
+  const r = await fetch('/api/public/regen', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: bk }) });
+  const d = await r.json(); if (d.ok) { toast('New link created!'); wrLoadRooms(); }
+}
+async function wrNewSupport(){
+  const name = prompt('Support Room Name:', 'Live Help Desk'); if (!name) return;
+  const r = await fetch('/api/rooms/create', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ name }) });
+  const d = await r.json();
+  if (d.ok) { wrCat = 'support'; ['main','guest','support'].forEach(c => document.getElementById('wt_' + c).classList.toggle('on', c === 'support')); await wrLoadRooms(); wrOpenRoom(d.room.id); toast('Room created!'); }
+}
+async function wrToggleRoom(rid, open){
+  await fetch('/api/rooms/toggle', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: rid, open }) });
+  wrLoadRooms(); toast(open ? 'Room reopened!' : 'Room closed!');
+}
+async function wrDeleteRoom(rid){
+  if (!confirm('Delete this room permanently?')) return;
+  await fetch('/api/rooms/delete', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: rid }) });
+  wrSetCat('main'); wrLoadRooms(); toast('Room deleted!');
+}
+async function wrKickRoom(rid){
+  if (!confirm('Kick & block this guest?')) return;
+  await fetch('/api/rooms/kick', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ roomId: rid }) });
+  wrLoadRooms(); toast('Guest kicked & blocked!');
+}
+function wrCopy(url){
+  if (!url) return toast('No link');
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Copied!')).catch(() => prompt('Copy link:', url));
+  else prompt('Copy link:', url);
+}
+
+function wrInitials(n){
+  const parts = String(n||'?').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  const w = parts[0] || '?';
+  if (/^mohamm?ad|^md$/i.test(w)) return 'MD';
+  return w.slice(0,2).toUpperCase();
+}
+function wrAvHtml(url, name, cls=''){
+  return url ? `<span class="wr-av ${cls}"><img src="${mcEsc(url)}"></span>` : `<span class="wr-av ${cls}">${mcEsc(wrInitials(name))}</span>`;
+}
+function wrOnMcInp(){
+  const v = document.getElementById('mcIn').value;
+  document.getElementById('wrMInp').classList.toggle('tmode', v.length > 0);
+  wrSendTyping();
+}
+async function wrUploadAdminAvatar(inp){
+  const f = inp.files && inp.files[0]; inp.value=''; if (!f) return;
+  toast('Uploading profile photo...');
+  const r = await fetch(`/api/admin/avatar?file=${encodeURIComponent(f.name||'admin.jpg')}`, { method:'POST', headers:{'x-pin':PIN}, body: f });
+  const d = await r.json();
+  if (d.ok) { wrAdminAvatar = d.url; wrRenderMsgs(false); toast('Profile photo updated!'); }
+  else toast(d.error || 'Upload failed');
+}
+let wrPc=null, wrLStream=null, wrCallT=null, wrCallSec=0, wrMuted=false;
+function wrCreatePc(){
+  const p = new RTCPeerConnection({ iceServers:[{ urls:'stun:stun.l.google.com:19302' }] });
+  p.onicecandidate = e => { if (e.candidate && wrWs && wrWs.readyState===1) wrWs.send(JSON.stringify({ type:'rtc_ice', roomId: window._wrCallRoom || wrRoomId, candidate:e.candidate })); };
+  p.ontrack = e => { const st=e.streams[0]; if(st.getVideoTracks().length){ document.getElementById('wrRemoteScreen').srcObject=st; document.getElementById('wrScreenOv').style.display='flex'; } else document.getElementById('wrRemAud').srcObject=st; };
+  return p;
+}
+function wrCallTimer(){ wrCallSec=0; clearInterval(wrCallT); wrCallT=setInterval(()=>{ wrCallSec++; document.getElementById('wrCallS').textContent=`${Math.floor(wrCallSec/60)}:${String(wrCallSec%60).padStart(2,'0')} • Connected`; },1000); }
+async function wrStartCall(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('Audio call needs HTTPS link!');
+  if (!wrWs || wrWs.readyState !== 1) { wrConnectWs(); return toast('Reconnecting live chat... try again in 2s'); }
+  window._wrCallRoom = wrRoomId;
+  document.getElementById('wrCallT').textContent='Calling...';
+  document.getElementById('wrCallS').textContent='Opening microphone...';
+  document.getElementById('wrCallBtns').innerHTML=`<button class="wr-btn red" onclick="wrHangupCall()">End Call</button>`;
+  document.getElementById('wrCallOv').style.display='flex';
+  try {
+    wrLStream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    wrPc = wrCreatePc(); wrLStream.getTracks().forEach(t=>wrPc.addTrack(t, wrLStream));
+    const off = await wrPc.createOffer(); await wrPc.setLocalDescription(off);
+    wrWs.send(JSON.stringify({ type:'rtc_offer', roomId: wrRoomId, offer: off }));
+    document.getElementById('wrCallS').textContent='Ringing...';
+  } catch (err) {
+    wrEndCallLocal();
+    toast('Call error: ' + (err && err.message ? err.message : 'Mic blocked'));
+  }
+}
+async function wrHandleRtc(e){
+  if (e.type==='rtc_offer') {
+    if (e.screen) { window._wrCallRoom = e.roomId || wrRoomId; wrPc=wrCreatePc(); await wrPc.setRemoteDescription(e.offer); const ans=await wrPc.createAnswer(); await wrPc.setLocalDescription(ans); wrWs.send(JSON.stringify({type:'rtc_answer',roomId:window._wrCallRoom,answer:ans})); return; }
+    window._wrOff = e.offer; window._wrCallRoom = e.roomId || wrRoomId; wrSound('guest');
+    document.getElementById('wrCallT').textContent = e.fromName || 'Customer';
+    document.getElementById('wrCallS').textContent = 'Incoming Audio Call';
+    document.getElementById('wrCallBtns').innerHTML = `<button class="wr-btn green" onclick="wrAcceptCall()">Accept</button><button class="wr-btn red" onclick="wrHangupCall()">Decline</button>`;
+    document.getElementById('wrCallOv').style.display='flex';
+  } else if (e.type==='rtc_answer' && wrPc) {
+    await wrPc.setRemoteDescription(e.answer); wrCallTimer();
+    document.getElementById('wrCallBtns').innerHTML = `<button class="wr-btn" onclick="wrToggleMute()">Mute</button><button class="wr-btn red" onclick="wrHangupCall()">End</button>`;
+  } else if (e.type==='rtc_ice' && wrPc) { try { await wrPc.addIceCandidate(e.candidate); } catch {} }
+  else if (e.type==='rtc_hangup') wrEndCallLocal();
+}
+async function wrAcceptCall(){
+  try {
+    wrLStream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    wrPc = wrCreatePc(); wrLStream.getTracks().forEach(t=>wrPc.addTrack(t, wrLStream));
+    await wrPc.setRemoteDescription(window._wrOff);
+    const ans = await wrPc.createAnswer(); await wrPc.setLocalDescription(ans);
+    if (window._wrCallRoom && window._wrCallRoom !== wrRoomId) { wrOpenRoom(window._wrCallRoom).catch(()=>{}); }
+    wrWs.send(JSON.stringify({ type:'rtc_answer', roomId: window._wrCallRoom || wrRoomId, answer: ans }));
+    wrCallTimer();
+    document.getElementById('wrCallBtns').innerHTML = `<button class="wr-btn" onclick="wrToggleMute()">Mute</button><button class="wr-btn red" onclick="wrHangupCall()">End</button>`;
+  } catch { toast('Mic permission denied'); wrHangupCall(); }
+}
+function wrToggleMute(){ wrMuted=!wrMuted; if (wrLStream) wrLStream.getAudioTracks().forEach(t=>t.enabled=!wrMuted); toast(wrMuted?'Muted':'Unmuted'); }
+function wrHangupCall(){ if (wrWs && wrWs.readyState===1) wrWs.send(JSON.stringify({ type:'rtc_hangup', roomId: window._wrCallRoom || wrRoomId })); window._wrCallRoom=''; wrEndCallLocal(); }
+function wrEndCallLocal(){ clearInterval(wrCallT); window._wrCallRoom=''; if (wrLStream){ wrLStream.getTracks().forEach(t=>t.stop()); wrLStream=null; } if (wrPc){ wrPc.close(); wrPc=null; } document.getElementById('wrCallOv').style.display='none'; document.getElementById('wrScreenOv').style.display='none'; }
+
+
+const WR_FULL_EM = ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺','😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','☠️','💩','🤡','👹','👺','👻','👽','👾','🤖','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','🔥','✨','⭐','🌟','💫','💥','💯','👍','👎','👏','🙌','👐','🤲','🤝','🙏','✌️','🤞','🤟','🤘','👌','🤏','👈','👉','👆','👇','☝️','✋','🤚','🖐','🖖','👋','🤙','💪','🎉','🎊','🎁','🎈','🌹','🌺','🌸','🌼','👑','💎','🚀','⚡','☕','🍕','🍔','🎂'];
+document.getElementById('wrEmGrid').innerHTML = WR_FULL_EM.map(e => `<button onclick="const i=document.getElementById('mcIn');i.value+='${e}';wrOnMcInp();i.focus();">${e}</button>`).join('');
+function wrToggleEmGrid(){ const g=document.getElementById('wrEmGrid'); g.style.display=g.style.display==='grid'?'none':'grid'; }
+function wrToggleReqBox(){ const b=document.getElementById('wrReqBox'); b.style.display=b.style.display==='block'?'none':'block'; if(b.style.display==='block') wrLoadReqs(); }
+async function wrLoadReqs(){
+  try {
+    const r = await fetch('/api/requests/list', { headers:{'x-pin':PIN} });
+    const d = await r.json(); if (!d.ok) return;
+    const reqs = d.requests || [];
+    document.getElementById('wc_req').innerHTML = reqs.length ? `<span class="wr-badge">${reqs.length}</span>` : '';
+    const url = location.origin + d.path;
+    document.getElementById('wrReqBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><span style="color:#f9a8d4;font-weight:700">Permanent Request Link:</span><div style="display:flex;gap:4px"><button class="wr-btn" onclick="wrCopy('${url}')">Copy</button><button class="wr-btn red" onclick="wrResetReqLink()">Reset</button></div></div>`
+      + (reqs.length ? reqs.map(q=>`<div class="wr-req-item"><div><b>${mcEsc(q.name)}</b><br><span style="color:#94a3b8">${mcEsc(q.issue)}</span></div><div style="display:flex;gap:4px;flex-shrink:0"><button class="wr-btn green" onclick="wrApproveReq('${q.id}')">Approve</button><button class="wr-btn red" onclick="wrRejectReq('${q.id}')">✕</button></div></div>`).join('') : '<div style="color:#64748b;margin-top:6px">No pending requests.</div>');
   } catch {}
 }
-function mcLike() { mcSend('👍'); }
-async function mcUpload(el) {
-  const f = el.files && el.files[0]; if (!f) return;
-  el.value = '';
-  const bar = document.getElementById('mcRepBar');
-  document.getElementById('mcRepTxt').textContent = 'Uploading ' + f.name + '...';
-  bar.style.display = 'flex';
-  try {
-    const r = await fetch('/api/chat/upload?bot=' + mcCurBot() + '&name=' + encodeURIComponent(f.name), { method:'POST', headers:{'x-pin':PIN}, body: f });
-    const d = await r.json();
-    if (!d.ok) alert(d.error || 'Upload failed');
-    else mcLoad(true);
-  } catch (e) { alert('Upload error'); }
-  bar.style.display = 'none';
-}
-async function mcClear() {
-  const dp = prompt('Enter Delete Password to clear all chat:');
-  if (dp === null) return;
-  const r = await fetch('/api/chat/clear', { method:'POST', headers:{'Content-Type':'application/json','x-pin':PIN}, body: JSON.stringify({ bot: mcCurBot(), del_pass: dp }) });
+async function wrResetReqLink(){ if(!confirm('Reset permanent request link? Old link stops working.')) return; await fetch('/api/requests/reset-link',{method:'POST',headers:{'x-pin':PIN}}); wrLoadReqs(); toast('New request link created!'); }
+async function wrApproveReq(id){
+  const r = await fetch('/api/requests/approve',{method:'POST',headers:{'Content-Type':'application/json','x-pin':PIN},body:JSON.stringify({id})});
   const d = await r.json();
-  if (!d.ok) alert(d.error || 'Wrong password!');
-  else mcLoad(true);
+  if (d.ok) { wrCat='support'; ['main','guest','support'].forEach(c=>document.getElementById('wt_'+c).classList.toggle('on',c==='support')); document.getElementById('wrReqBox').style.display='none'; await wrLoadRooms(); wrOpenRoom(d.room.id); toast('Approved! Live chat opened.'); }
 }
-function toggleFp() {
-  const b = document.getElementById('fpBox');
-  b.style.display = b.style.display === 'block' ? 'none' : 'block';
+async function wrRejectReq(id){ await fetch('/api/requests/reject',{method:'POST',headers:{'Content-Type':'application/json','x-pin':PIN},body:JSON.stringify({id})}); wrLoadReqs(); }
+document.getElementById('wrScreenWrap').addEventListener('pointerdown', ev => {
+  const v=document.getElementById('wrRemoteScreen'), r=v.getBoundingClientRect();
+  const x=Math.max(0,Math.min(1,(ev.clientX-r.left)/(r.width||1))), y=Math.max(0,Math.min(1,(ev.clientY-r.top)/(r.height||1)));
+  const dot=document.getElementById('wrLaserDot'); dot.style.display='block'; dot.style.left=(x*100)+'%'; dot.style.top=(y*100)+'%';
+  if(wrWs && wrWs.readyState===1) wrWs.send(JSON.stringify({type:'laser',x,y,on:true}));
+  clearTimeout(window._wlsT); window._wlsT=setTimeout(()=>dot.style.display='none',2200);
+});
+
+function wrExportPdf(){
+  window.open(`/api/rooms/pdf?roomId=${encodeURIComponent(wrRoomId)}&pin=${encodeURIComponent(PIN)}`, '_blank');
 }
-async function doResetPin() {
-  const ans = document.getElementById('fpAns').value.trim();
-  const np = document.getElementById('fpNew').value.trim();
-  const r = await fetch('/api/reset-pin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ answer: ans, new_pin: np }) });
-  const d = await r.json();
-  if (!d.ok) return alert(d.error || 'Failed');
-  alert('Password updated! Login with your new password.');
-  document.getElementById('fpBox').style.display = 'none';
-  document.getElementById('pinIn').value = np;
+function mcLoad(){
+  if (!PIN) return;
+  if (wrCat === 'main' && wrRoomId !== 'main_' + mcCurBot()) wrOpenRoom('main_' + mcCurBot());
+  else wrLoadRooms();
 }
-setInterval(() => { if (document.getElementById('mcMsgs') && PIN) mcLoad(false); }, 4000);
-setTimeout(() => { if (PIN) mcLoad(true); }, 800);
+let _wrBooted = false;
+setInterval(() => {
+  if (PIN && !_wrBooted) { _wrBooted = true; wrLoadRooms().then(() => wrOpenRoom('main_' + mcCurBot())); wrConnectWs(); }
+}, 400);
 </script>
+
+<div id="wrCallOv">
+  <div class="wr-cring">📞</div>
+  <div><h2 id="wrCallT" style="margin:0 0 4px">Calling...</h2><small id="wrCallS" style="color:#93c5fd">Audio Call</small></div>
+  <audio id="wrRemAud" autoplay playsinline></audio>
+  <div id="wrCallBtns" style="display:flex;gap:12px"></div>
+</div>
+<div id="wrScreenOv">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#0f172a">
+    <b style="font-size:14px">📺 Guest Screen (Tap to Laser Point)</b>
+    <button class="wr-btn red" onclick="wrHangupCall()">End</button>
+  </div>
+  <div id="wrScreenWrap">
+    <video id="wrRemoteScreen" autoplay playsinline></video>
+    <div id="wrLaserDot"></div>
+  </div>
+</div>
 </body>
 </html>
